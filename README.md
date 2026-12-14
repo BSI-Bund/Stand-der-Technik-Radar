@@ -8,6 +8,8 @@ Die Oberfläche basiert auf **KERN UX 2.8.2** mit lokal ausgelieferter Fira Sans
 
 ## Ansichten
 
+Mit Tab und Enter gelangen Sie nach dem Laden über „Zum Inhalt springen“ direkt zum Hauptinhalt.
+
 - **Radar:** Controls und Components entlang von NIST-Funktion, Technologiedomäne, Produktkategorie und Produkt-/Servicegruppe finden. In „Taxonomie als Liste“ zeigen Mauszeiger oder Tastaturfokus die Definition zu jedem Begriff. Unter dem Radar stehen zuerst die Components und danach die Controls mit Suche, Herkunft und Quellenlinks.
 - **Trendmapping:** Einen Jahrgang und ein Thema wählen, zugeordnete Inhalte und das Trendprofil mit Präsenz, Tiefe, Breite und Abdeckung ansehen. Die Themenauswahl funktioniert auch ohne Bedienung des Diagramms.
 

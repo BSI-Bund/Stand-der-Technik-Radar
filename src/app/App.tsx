@@ -38,6 +38,7 @@ export default function App() {
     <>
       <a
         className="skip-link"
+        tabIndex={0}
         href="#main-content"
         onClick={(event) => {
           event.preventDefault();

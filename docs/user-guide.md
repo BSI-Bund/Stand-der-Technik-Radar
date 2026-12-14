@@ -2,7 +2,7 @@
 
 Das Stand der Technik-Radar ist eine interaktive Übersicht über Inhalte der [Stand-der-Technik-Bibliothek](https://github.com/BSI-Bund/Stand-der-Technik-Bibliothek). Es verbindet zwei unterschiedliche Perspektiven: Das **Radar** ordnet Controls und Components in eine vierstufige Taxonomie ein. Das **Trendmapping** zeigt, welche Inhalte thematisch zu ausgewerteten BSI-Trendanalysen passen.
 
-Öffnen Sie das [Radar](https://bsi-bund.github.io/Stand-der-Technik-Radar/) in einem aktuellen Browser. Wechseln Sie oben zwischen „Radar“ und „Trendmapping“. Die Ansichten lassen sich auch mit der Tastatur bedienen.
+Öffnen Sie das [Radar](https://bsi-bund.github.io/Stand-der-Technik-Radar/) in einem aktuellen Browser. Wechseln Sie oben zwischen „Radar“ und „Trendmapping“. Drücken Sie nach dem Laden Tab und dann Enter, um mit „Zum Inhalt springen“ die Navigation zu überspringen und direkt zum Hauptinhalt zu wechseln.
 
 ## Das Radar verstehen
 

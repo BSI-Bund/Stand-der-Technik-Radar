@@ -127,7 +127,6 @@ test('trend pagination reaches results beyond the former 80-row limit', async ({
 
 test('skip link retains the active view and cached navigation avoids repeated data requests', async ({
   page,
-  browserName,
 }) => {
   const requests: string[] = [];
   page.on('request', (request) => {
@@ -135,9 +134,7 @@ test('skip link retains the active view and cached navigation avoids repeated da
   });
   await page.goto('./#trendmapping-2025');
   await expect(page.locator('.trend-svg')).toBeVisible();
-  // Windows WebKit includes links in the normal Tab order.
-  const useAltTab = browserName === 'webkit' && process.platform !== 'win32';
-  await page.keyboard.press(useAltTab ? 'Alt+Tab' : 'Tab');
+  await page.keyboard.press('Tab');
   await expect(page.getByRole('link', { name: 'Zum Inhalt springen' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.locator('main')).toBeFocused();

@@ -2,7 +2,7 @@
 
 ## 2026-12-14 – Browserprüfungen für Windows
 
-- Der Tastaturtest des Sprunglinks berücksichtigt die Tabulatornavigation von WebKit unter Windows.
+- Der Sprunglink „Zum Inhalt springen“ steht explizit am Anfang der Tab-Reihenfolge, auch wenn der Browser normale Links überspringt.
 - Die Scrollprüfung testet die Außenringsegmente je Technologiedomäne und erfasst auch mehrfach vorkommende Begriffe einzeln.
 
 ## 2026-12-14 – Definitionen in der Taxonomieliste
