@@ -18,6 +18,8 @@ Vite setzt `base: '/Stand-der-Technik-Radar/'`. Assets und JSON werden unter die
 4. Chromium, Firefox und WebKit gegen den gebauten Unterpfad.
 5. Upload ausschließlich von `dist/`, danach Pages-Deployment.
 
+Bei Pull Requests prüft der zusätzliche Job `browser-compatibility` den Produktionsbuild in Chromium, Firefox und WebKit auf Windows und macOS. Diese beiden Läufe haben keine Veröffentlichungsrechte.
+
 Eine Veröffentlichung erfolgt nur im Repository **BSI-Bund/Stand-der-Technik-Radar**, auf **main**, nach erfolgreicher Prüfung und nicht aus Pull Requests. Der Tools-Checkout und Forks können prüfen, aber nicht versehentlich dieses Deployment auslösen. Schreibrechte für Pages und OIDC besitzt nur der Deployment-Job. Prüfergebnisse und Traces werden bei Fehlern als kurzlebige Actions-Artefakte gespeichert.
 
 ## Einmalige Umstellung des öffentlichen Repositorys

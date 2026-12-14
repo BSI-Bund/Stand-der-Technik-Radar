@@ -1,3 +1,4 @@
+import { TaxonomyTerm, TaxonomyTerms } from './TaxonomyTerm';
 import { Button } from '../../shared/ui/Button';
 import { useEffect, useState } from 'react';
 import type { TaxonomyNode } from '../../domain/types';
@@ -52,16 +53,11 @@ function Branch({
   return (
     <li>
       <div className="tree-row">
-        <Button
-          type="button"
-          className="tree-node"
-          aria-current={selectedId === node.id ? 'location' : undefined}
-          aria-label={`${node.label}, ${node.counts.total} Inhalte`}
-          onClick={() => onSelect(node, viewId)}
-        >
-          <span>{node.label}</span>
-          <small>{node.counts.total} Inhalte</small>
-        </Button>
+        <TaxonomyTerm
+          node={node}
+          selected={selectedId === node.id}
+          onSelect={() => onSelect(node, viewId)}
+        />
         {hasChildren ? (
           <Button
             type="button"
@@ -148,19 +144,21 @@ export function TaxonomyNavigator({
         <p>Jedes Thema ist auch ohne Kreisdiagramm auswählbar. Mit + öffnen Sie Unterthemen.</p>
       </div>
       <nav aria-label="Taxonomie-Themen">
-        <ul>
-          {root.children?.map((child) => (
-            <Branch
-              key={child.id}
-              node={child}
-              viewId={child.id}
-              selectedId={selectedId}
-              expandedIds={expandedIds}
-              onToggle={toggle}
-              onSelect={onSelect}
-            />
-          ))}
-        </ul>
+        <TaxonomyTerms>
+          <ul>
+            {root.children?.map((child) => (
+              <Branch
+                key={child.id}
+                node={child}
+                viewId={child.id}
+                selectedId={selectedId}
+                expandedIds={expandedIds}
+                onToggle={toggle}
+                onSelect={onSelect}
+              />
+            ))}
+          </ul>
+        </TaxonomyTerms>
       </nav>
     </section>
   );

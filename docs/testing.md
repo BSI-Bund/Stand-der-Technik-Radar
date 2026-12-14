@@ -9,6 +9,8 @@
 - Der Build prüft Referenzen zwischen Daten, erlaubte öffentliche Dateien, lokale Pfade, Asset-Links, lokale Schriften und ein JavaScript-Größenbudget.
 - Playwright lädt den **Produktionsbuild** unter `/Stand-der-Technik-Radar/` in Chromium, Firefox und WebKit: Datenabruf, KERN/Schrift, Tastaturauswahl, Filter, Deep Links, History, Farbschema, Trendjahre, Fehlerbehandlung und mobile Breiten.
 
+Ein Unit-Test gleicht die Definitionen je Ebene mit den kanonischen Taxonomiepfaden ab. Die Browserprüfungen decken die Tabellenreihenfolge, getrennte Filter, Tooltips auf vier Ebenen, Tastaturfokus, Escape und die Position bei kleinen Bildschirmbreiten ab. Bei Pull Requests laufen die Browsertests zusätzlich zu Linux auf Windows und macOS.
+
 Ausführung siehe `CONTRIBUTING.md`. Browser-Screenshots, Traces und HTML-Reports sind lokale, ignorierte Prüfergebnisse, keine versionierten Nutzdaten. Datenaktualisierung und Veröffentlichung sind getrennte Schritte.
 
 ## Manuell
@@ -17,7 +19,7 @@ Bei UI-Änderungen Screenshots mindestens bei 320, 375 und 1440 CSS-Pixeln sicht
 
 ## Automatische Bibliotheksaktualisierung
 
-Unit-Tests prüfen OSCAL-Extraktion, stabile Taxonomie-IDs, commitgebundene Abrufe, unveränderte/geänderte/entfernte Dateien, ungültige Taxonomie, leere gültige Bestände, unvollständige Bäume und Abruflimits. Browserprüfungen simulieren GitHub unabhängig vom Netz und prüfen Worker, IndexedDB, Wiederöffnung, atomaren Rückfall und Wiederholung in Chromium, Firefox und WebKit. Die Scrollregression prüft alle Außenringsegmente: ausreichend breite Segmente per echtem Mausklick, extrem schmale leere Segmente über ihre Tastaturbedienung. Trendtests verwenden unveränderte lokale Daten.
+Unit-Tests prüfen OSCAL-Extraktion, stabile Taxonomie-IDs, commitgebundene Abrufe, unveränderte/geänderte/entfernte Dateien, ungültige Taxonomie, leere gültige Bestände, unvollständige Bäume und Abruflimits. Browserprüfungen simulieren GitHub unabhängig vom Netz und prüfen Worker, IndexedDB, Wiederöffnung, atomaren Rückfall und Wiederholung in Chromium, Firefox und WebKit. Die Scrollprüfung läuft je Technologiedomäne als eigener Test. Bei gleichnamigen Außenringsegmenten prüft sie jedes Vorkommen einzeln, je nach Breite per Mausklick oder Tastatur. Der Sprunglink muss in allen Browsern mit dem ersten Druck auf Tab den Fokus erhalten. Enter verschiebt den Fokus zum Hauptinhalt und erhält die gewählte Ansicht. Trendtests verwenden unveränderte lokale Daten.
 
 Der reale öffentliche Stand wurde ergänzend am 14.10.2026 abgerufen und vollständig mit der Python-Pipeline verglichen: Zuordnungen, Taxonomiebäume und SHA-256 stimmen überein. Diese Live-Prüfung ist kein CI-Test, damit externe Änderungen und GitHub-Limits den reproduzierbaren Testlauf nicht beeinflussen.
 

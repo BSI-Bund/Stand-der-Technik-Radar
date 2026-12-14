@@ -35,9 +35,12 @@
   gap: 4px;
   padding: 2px 0;
 }
-.tree-node.kern-btn {
+.tree-term {
   flex: 1;
   min-width: 0;
+}
+.tree-node.kern-btn {
+  width: 100%;
   border-color: transparent;
   background: transparent;
   text-align: left;
@@ -178,6 +181,14 @@
   box-shadow: 0 4px 12px #0002;
   pointer-events: none;
   font-size: 14px;
+}
+.tooltip.term-definition {
+  width: min(320px, 100vw - 32px);
+  max-width: none;
+  overflow-wrap: anywhere;
+  pointer-events: auto;
+  overflow: auto;
+  border-color: var(--dim);
 }
 .tooltip-title {
   font-weight: 600;

@@ -171,77 +171,84 @@ test('empty published mappings replace older results, and trend data never trigg
   await expect(page.locator('.stat').first()).toContainText('0');
   await expect(page.locator('#radar-details')).not.toContainText('First published control');
 });
-test('all overview outer-ring selections keep the diagram scroll position', async ({
-  page,
-  context,
-}) => {
-  await context.route('https://api.github.com/**', (route) =>
-    route.fulfill({ status: 503, body: 'offline fixture' }),
-  );
-  await page.setViewportSize({ width: 1600, height: 1000 });
-  await page.goto('./');
-  await expect(page.locator('.library-status')).toContainText('Aktualisierung nicht möglich');
-  const nodes = baseline.views.overview.children.flatMap(
-    (node: { children: unknown[] }) => node.children,
-  );
-  for (const node of nodes) {
-    await page.getByRole('link', { name: 'Zur Radarübersicht' }).click();
-    await expect(page.locator('.core-title')).toContainText('SdT');
-    const target = page
-      .locator('.slice')
-      .filter({
-        has: page.locator(`path > title`, {
-          hasText: new RegExp(`^${node.label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`),
-        }),
-      })
-      .first();
-    await target.scrollIntoViewIfNeeded();
-    let before = await page.evaluate(() => scrollY);
-    const point = await target.locator('path').evaluate((element) => {
-      const path = element as SVGPathElement;
-      const box = path.getBBox();
-      const matrix = path.getScreenCTM()!;
-      // Pick a filled point inside this actual ring segment, not its bounding-box hole.
-      for (let column = 1; column < 20; column++)
-        for (let row = 1; row < 20; row++) {
-          const point = new DOMPoint(
-            box.x + (box.width * column) / 20,
-            box.y + (box.height * row) / 20,
-          );
-          if (!path.isPointInFill(point)) continue;
-          const screen = point.matrixTransform(matrix);
-          const x = Math.round(screen.x);
-          const y = Math.round(screen.y);
-          const target = path.closest('.slice');
-          if (
-            y > 5 &&
-            y < innerHeight - 5 &&
-            [-1, 0, 1].every((dx) =>
-              [-1, 0, 1].every(
-                (dy) => document.elementFromPoint(x + dx, y + dy)?.closest('.slice') === target,
-              ),
-            )
-          )
-            return { x, y };
-        }
-      return null; // Subpixel empty segments remain keyboard-accessible.
+// Keep each domain within its own test budget. The same label can occur in several
+// NIST functions, and D3 orders segments by weight rather than by source order.
+type OuterSegment = { label: string; view_ref: string };
+const outerSegments: OuterSegment[] = baseline.views.overview.children.flatMap(
+  (group: { children: OuterSegment[] }) => group.children,
+);
+for (const [label, segments] of Map.groupBy(outerSegments, (node) => node.label)) {
+  test(`outer-ring selections keep the diagram scroll position – ${label}`, async ({
+    page,
+    context,
+  }) => {
+    await context.route('https://api.github.com/**', (route) =>
+      route.fulfill({ status: 503, body: 'offline fixture' }),
+    );
+    await page.setViewportSize({ width: 1600, height: 1000 });
+    await page.goto('./');
+    await expect(page.locator('.library-status')).toContainText('Aktualisierung nicht möglich');
+    const targets = page.locator('.slice').filter({
+      has: page.locator(`path > title`, {
+        hasText: new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`),
+      }),
     });
-    if (point) await page.mouse.click(point.x, point.y);
-    else {
-      await target.focus();
-      before = await page.evaluate(() => scrollY);
-      await page.keyboard.press('Enter');
+    await expect(targets).toHaveCount(segments.length);
+    for (const [index, node] of segments.entries()) {
+      if (index > 0) {
+        await page.getByRole('link', { name: 'Zur Radarübersicht' }).click();
+        await expect(page.locator('.core-title')).toContainText('SdT');
+      }
+      const target = targets.nth(index);
+      await target.scrollIntoViewIfNeeded();
+      let before = await page.evaluate(() => scrollY);
+      const point = await target.locator('path').evaluate((element) => {
+        const path = element as SVGPathElement;
+        const box = path.getBBox();
+        const matrix = path.getScreenCTM()!;
+        // Pick a filled point inside this actual ring segment, not its bounding-box hole.
+        for (let column = 1; column < 20; column++)
+          for (let row = 1; row < 20; row++) {
+            const point = new DOMPoint(
+              box.x + (box.width * column) / 20,
+              box.y + (box.height * row) / 20,
+            );
+            if (!path.isPointInFill(point)) continue;
+            const screen = point.matrixTransform(matrix);
+            const x = Math.round(screen.x);
+            const y = Math.round(screen.y);
+            const target = path.closest('.slice');
+            if (
+              y > 5 &&
+              y < innerHeight - 5 &&
+              [-1, 0, 1].every((dx) =>
+                [-1, 0, 1].every(
+                  (dy) => document.elementFromPoint(x + dx, y + dy)?.closest('.slice') === target,
+                ),
+              )
+            )
+              return { x, y };
+          }
+        return null; // Subpixel empty segments remain keyboard-accessible.
+      });
+      if (point) await page.mouse.click(point.x, point.y);
+      else {
+        await target.focus();
+        before = await page.evaluate(() => scrollY);
+        await page.keyboard.press('Enter');
+      }
+      await expect(page).toHaveURL(new RegExp(encodeURIComponent(node.view_ref)));
+      await page.evaluate(
+        () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+      );
+      expect(
+        Math.abs((await page.evaluate(() => scrollY)) - before),
+        node.label,
+      ).toBeLessThanOrEqual(2);
+      await expect(page.locator('.core-title')).toContainText(node.label.split(' ')[0]);
     }
-    await expect(page).toHaveURL(new RegExp(encodeURIComponent(node.view_ref)));
-    await page.evaluate(
-      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
-    );
-    expect(Math.abs((await page.evaluate(() => scrollY)) - before), node.label).toBeLessThanOrEqual(
-      2,
-    );
-    await expect(page.locator('.core-title')).toContainText(node.label.split(' ')[0]);
-  }
-});
+  });
+}
 
 test('a damaged browser cache is discarded and rebuilt from the public source', async ({
   page,
@@ -289,8 +296,11 @@ test('Kernel overlay survives refresh and disappears after removal without conta
   await page.goto('./');
   await expect(page.getByRole('status')).toContainText('Mit öffentlicher Bibliothek abgeglichen');
   await expect(page.locator('.stat').first()).toContainText('902');
-  await page.locator('.detail-section').first().getByRole('combobox').selectOption('manual');
-  await expect(page.locator('.detail-section').first()).toContainText('Zusatzkatalog');
+  const controls = page
+    .locator('.detail-section')
+    .filter({ has: page.getByRole('heading', { name: 'Controls', exact: true }) });
+  await controls.getByRole('combobox').selectOption('manual');
+  await expect(controls.locator('tbody')).toContainText('Zusatzkatalog');
   await page.reload();
   await expect(page.getByRole('status')).toContainText('Mit öffentlicher Bibliothek abgeglichen');
   await expect(page.locator('.stat').first()).toContainText('902');
