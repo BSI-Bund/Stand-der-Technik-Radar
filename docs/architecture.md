@@ -19,6 +19,14 @@ Das Radar ist eine statische React-/TypeScript-Anwendung mit Vite. Das Radar pr�
 
 React rendert native KERN-Strukturen. Die imperativen DOM-Helfer des Viewers werden deshalb nicht kopiert. Gemeinsam sind Design-System, Schrift, Farben, Abstands- und Bedienkonventionen. KERN-Styles und Produktregeln liegen in expliziten CSS-Layern. Die Farbschema-Schaltung setzt das native `data-kern-theme`-Attribut; fachliche Diagrammfarben bleiben davon unabhängig und werden separat geprüft.
 
+## Taxonomiedefinitionen
+
+Die [Kurzdefinitionen](../src/features/radar/taxonomyDefinitions.json) sind redaktionelle Erläuterungen zum Radar. L1 orientiert sich am [NIST Cybersecurity Framework 2.0, Abschnitt 2](https://nvlpubs.nist.gov/nistpubs/CSWP/NIST.CSWP.29.pdf). L2 bis L4 folgen den Begriffen und Produktbeschreibungen der [SdT-Taxonomie](../data/source/taxonomy/stand-der-technik.json). Die Texte gehören zum Radar-Modul und erfordern keinen zusätzlichen Netzabruf.
+
+Die Liste verwendet `kind` und `label` als gemeinsamen Schlüssel. Dadurch bleiben gleichnamige Begriffe auf verschiedenen Ebenen unterscheidbar. Die numerische Knotentiefe `level` hängt von der jeweiligen Diagrammansicht ab. Die Definitionen gelten gleichermaßen für Live-Daten, Cache und mitgelieferte Daten.
+
+Mit `node scripts/export-taxonomy.mjs taxonomie.csv` lassen sich dieselben Texte in vier Spalten exportieren (Level, Ebenentitel, Begriff, Definition). Die CSV verwendet UTF-8 mit BOM, Kommas und CRLF-Zeilenenden. Bei Änderungen der Taxonomie die Begriffe und Definitionen gemeinsam prüfen.
+
 ## Datenfluss
 
 Radar: `main`-Revision → unveränderlicher Git-Dateibaum → neue/geänderte OSCAL-Dateien → Worker-Validierung und Taxonomiebaum → atomarer IndexedDB-Stand → React. Für die Darstellung wird eine separat versionierte Zusatzkatalog-Projektion auf den öffentlichen Stand angewendet. Der öffentliche Cache enthält keine Zusatzkatalog-Daten. Bei unveränderter Revision wird der Cache übernommen; bei Fehlern der letzte vollständige Stand angezeigt. Details und Grenzen siehe [live-library.md](live-library.md).

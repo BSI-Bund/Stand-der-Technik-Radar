@@ -1,5 +1,12 @@
 # Änderungen
 
+## 2026-12-14 – Definitionen in der Taxonomieliste
+
+- Unter dem Radar erscheinen die Components in der Zusammenfassung und den Treffertabellen vor den Controls.
+- Für alle 234 Begriffe der vier Ebenen zeigt die Liste deutsche Kurzdefinitionen per Mauszeiger oder Tastaturfokus. Escape schließt den Hinweis.
+- Ein CSV-Export verwendet dieselben Definitionen. Zuordnungen und Datenstände bleiben unverändert.
+- Browserprüfungen für die Liste und Ergebnistabellen ergänzt. Pull Requests prüfen die Oberfläche zusätzlich auf Windows und macOS.
+
 ## 2026-10-14 – Breiter Zoom und vorübergehender Kernel
 
 - Indirekte Build-Abhängigkeiten auf korrigierte Versionen aktualisiert; npm Audit ohne gemeldete Schwachstellen.

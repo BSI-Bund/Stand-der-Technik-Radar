@@ -15,7 +15,9 @@ Die Taxonomie umfasst vier Ebenen:
 
 Die Zuordnung stammt aus den Taxonomieangaben der jeweiligen Controls und Components; das Radar ermittelt sie nicht selbst. Ein **Control** beschreibt eine Anforderung oder Maßnahme. Eine **Component** beschreibt ein Umsetzungsobjekt in einer Component Definition.
 
-In der Gesamtansicht sehen Sie zunächst NIST-Funktionen und Technologiedomänen. Wählen Sie ein Segment aus, um in die tieferen Ebenen zu wechseln und die Unterthemen zu erkunden. Die Diagrammauswahl hält die aktuelle Scrollposition; sie springt nicht zur Ergebnisliste. Unterhalb des Arbeitsbereichs erscheinen die zugeordneten Controls und Components mit Titel, Herkunft und vollständigem Taxonomiepfad. Die seitliche „Taxonomie als Liste“ bietet dieselben Themen ohne Kreisdiagramm und ist besonders auf schmalen Bildschirmen hilfreich.
+In der Gesamtansicht sehen Sie zunächst NIST-Funktionen und Technologiedomänen. Wählen Sie ein Segment aus, um in die tieferen Ebenen zu wechseln und die Unterthemen zu erkunden. Die Diagrammauswahl hält die aktuelle Scrollposition; sie springt nicht zur Ergebnisliste. Unter dem Radar erscheinen zuerst die **Components**, dann die **Controls** mit Titel, Herkunft und vollständigem Taxonomiepfad.
+
+In **„Taxonomie als Liste“** öffnen Sie mit „+“ die Unterthemen. Bewegen Sie den Mauszeiger auf einen Begriff oder wechseln Sie mit der Tabulatortaste dorthin. Die Definition erscheint oberhalb des Eintrags. Reicht der Platz am oberen Bildschirmrand nicht aus, erscheint sie darunter. Mit Escape schließen Sie die Definition, ohne die Auswahl zu ändern.
 
 Mit der Segmentsuche finden Sie Themen im Kreisdiagramm. Die Schaltflächen „+“ und „−“ verändern die Ansicht. Beim Heranzoomen nutzt das Diagramm die gesamte verfügbare Panelbreite; seine Höhe und Kreisproportionen bleiben erhalten. „Zur Übersicht“ führt zur Gesamtansicht zurück. In den Detailtabellen können Sie nach ID, Titel, Quelle oder Taxonomie suchen und nach Herkunft filtern. Bei öffentlich verfügbaren Quelldateien führt ein Link direkt zur Quelle. Die Browser-Navigation „Zurück“ und „Vorwärts“ funktioniert auch nach einer Themenauswahl.
 

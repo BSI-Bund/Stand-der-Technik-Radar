@@ -289,8 +289,11 @@ test('Kernel overlay survives refresh and disappears after removal without conta
   await page.goto('./');
   await expect(page.getByRole('status')).toContainText('Mit öffentlicher Bibliothek abgeglichen');
   await expect(page.locator('.stat').first()).toContainText('902');
-  await page.locator('.detail-section').first().getByRole('combobox').selectOption('manual');
-  await expect(page.locator('.detail-section').first()).toContainText('Zusatzkatalog');
+  const controls = page
+    .locator('.detail-section')
+    .filter({ has: page.getByRole('heading', { name: 'Controls', exact: true }) });
+  await controls.getByRole('combobox').selectOption('manual');
+  await expect(controls.locator('tbody')).toContainText('Zusatzkatalog');
   await page.reload();
   await expect(page.getByRole('status')).toContainText('Mit öffentlicher Bibliothek abgeglichen');
   await expect(page.locator('.stat').first()).toContainText('902');

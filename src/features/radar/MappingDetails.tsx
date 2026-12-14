@@ -228,20 +228,20 @@ export function MappingDetails({
         </div>
         <div className="summary-counts">
           <span>{selected.counts.total} Vorkommen</span>
-          <span>{selected.counts.controls} Controls</span>
           <span>{selected.counts.components} Components</span>
+          <span>{selected.counts.controls} Controls</span>
         </div>
       </div>
-      <MappingTable
-        key={`${selected.id}-controls`}
-        title="Controls"
-        rows={controls}
-        allMappings={mappings}
-      />
       <MappingTable
         key={`${selected.id}-components`}
         title="Components"
         rows={components}
+        allMappings={mappings}
+      />
+      <MappingTable
+        key={`${selected.id}-controls`}
+        title="Controls"
+        rows={controls}
         allMappings={mappings}
       />
     </section>

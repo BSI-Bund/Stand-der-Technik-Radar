@@ -9,6 +9,8 @@
 - Der Build prüft Referenzen zwischen Daten, erlaubte öffentliche Dateien, lokale Pfade, Asset-Links, lokale Schriften und ein JavaScript-Größenbudget.
 - Playwright lädt den **Produktionsbuild** unter `/Stand-der-Technik-Radar/` in Chromium, Firefox und WebKit: Datenabruf, KERN/Schrift, Tastaturauswahl, Filter, Deep Links, History, Farbschema, Trendjahre, Fehlerbehandlung und mobile Breiten.
 
+Ein Unit-Test gleicht die Definitionen je Ebene mit den kanonischen Taxonomiepfaden ab. Die Browserprüfungen decken die Tabellenreihenfolge, getrennte Filter, Tooltips auf vier Ebenen, Tastaturfokus, Escape und die Position bei kleinen Bildschirmbreiten ab. Bei Pull Requests laufen die Browsertests zusätzlich zu Linux auf Windows und macOS.
+
 Ausführung siehe `CONTRIBUTING.md`. Browser-Screenshots, Traces und HTML-Reports sind lokale, ignorierte Prüfergebnisse, keine versionierten Nutzdaten. Datenaktualisierung und Veröffentlichung sind getrennte Schritte.
 
 ## Manuell
