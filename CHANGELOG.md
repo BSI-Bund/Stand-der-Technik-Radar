@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2026-12-14 – Browserprüfungen für Windows
+
+- Der Tastaturtest des Sprunglinks berücksichtigt die Tabulatornavigation von WebKit unter Windows.
+- Die Scrollprüfung testet die Außenringsegmente je Technologiedomäne und erfasst auch mehrfach vorkommende Begriffe einzeln.
+
 ## 2026-12-14 – Definitionen in der Taxonomieliste
 
 - Unter dem Radar erscheinen die Components in der Zusammenfassung und den Treffertabellen vor den Controls.

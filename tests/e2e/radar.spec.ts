@@ -135,7 +135,9 @@ test('skip link retains the active view and cached navigation avoids repeated da
   });
   await page.goto('./#trendmapping-2025');
   await expect(page.locator('.trend-svg')).toBeVisible();
-  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+  // Windows WebKit includes links in the normal Tab order.
+  const useAltTab = browserName === 'webkit' && process.platform !== 'win32';
+  await page.keyboard.press(useAltTab ? 'Alt+Tab' : 'Tab');
   await expect(page.getByRole('link', { name: 'Zum Inhalt springen' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.locator('main')).toBeFocused();
