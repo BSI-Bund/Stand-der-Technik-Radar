@@ -1,5 +1,5 @@
 {
-  "description": "Getrennte Herkunft des mitgelieferten Radar-Rückfallstands und der manuell gepflegten Trenddaten. Der Browser prüft für das Radar beim Öffnen zusätzlich die aktuelle öffentliche Revision.",
+  "description": "Getrennte Herkunft des mitgelieferten Radar-Rückfallstands und der manuell gepflegten Trenddaten. Der Browser prüft beim Öffnen die öffentlichen Zuordnungsdateien. Der historische Rückfallstand bleibt davon getrennt.",
   "radar": {
     "published_at": "2026-10-01T12:00:42Z",
     "verified_at": "2026-10-14T10:49:38.082Z",

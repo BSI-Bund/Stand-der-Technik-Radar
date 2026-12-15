@@ -75,7 +75,7 @@ export default function RadarView({ route }: { route: Extract<Route, { tab: 'rad
       <div className="page-heading">
         <div>
           <h2>Taxonomie erkunden</h2>
-          <p>Controls und Components entlang der vier Taxonomieebenen entdecken.</p>
+          <p>Artefakte und ihre Inhalte entlang der vier Taxonomieebenen entdecken.</p>
         </div>
         <span className="data-date">
           Datenstand: {new Date(data.generated_at).toLocaleDateString('de-DE')}
@@ -104,12 +104,13 @@ export default function RadarView({ route }: { route: Extract<Route, { tab: 'rad
           Erneut prüfen
         </Button>
       </div>
-      {supplementalConfig.catalogs.some((catalog) => catalog.enabled) && (
-        <p className="supplement-note">
-          Vorübergehend ergänzt um den lokal erstellten Kernel mit Taxonomiezuordnungen. Diese
-          Einträge sind in den Tabellen als „Zusatzkatalog“ gekennzeichnet.
-        </p>
-      )}
+      {data.schema_version === '2.0.0' &&
+        supplementalConfig.catalogs.some((catalog) => catalog.enabled) && (
+          <p className="supplement-note">
+            Historischer Stand mit Control-Zuordnungen und lokal ergänztem Kernel. Die zusätzlichen
+            Einträge sind in den Tabellen als „Zusatzkatalog“ gekennzeichnet.
+          </p>
+        )}
       <StatStrip data={data} />
       <div className="radar-workspace">
         <TaxonomyNavigator

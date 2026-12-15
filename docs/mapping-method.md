@@ -2,9 +2,9 @@
 
 ## Taxonomie: explizite Quelldaten
 
-Jedes gemappte Control und jede gemappte Component benötigt genau je eine nichtleere Property `Taxonomy-L1`, `Taxonomy-L2`, `Taxonomy-L3` und `Taxonomy-L4`. Nur ein exakter Vierer-Pfad aus `data/source/taxonomy/stand-der-technik.json` ist gültig. Fehlende Properties führen zum Auslassen und einer Zählung im Importbericht; ein teilweiser, doppelter oder unbekannter Pfad bricht den Build mit Dateipfad und Objekt-ID ab. Es werden keine Taxonomie-Scores, Synonyme, KI-Vorschläge oder rückgewonnenen alten Mappings verwendet.
+Das Radar liest die Dateien unter `documentation/taxonomy_mappings/**/*.taxonomy.json` gemäß [Schema 2.0](../schemas/taxonomy-mapping.schema.json). Ein Ziel hat entweder den Status `mapped` mit einem oder mehreren vollständigen Pfaden oder `unmapped` mit leerer Pfadliste. Jedes Ziel wird unabhängig bewertet. Die Pfade stammen ausschließlich aus der Zuordnungsdatei.
 
-Die Zähleinheit ist das Vorkommen eines Controls beziehungsweise einer Component in einer OSCAL-Quelldatei. Identische `alt-identifier` in mehreren Katalogen dürfen unterschiedliche Pfade haben. Die Zahl eindeutiger Identitäten wird getrennt ausgewiesen.
+Bei Catalogs enden die Pfade des Artefakts und seiner obersten Groups auf L3. Ein solcher Treffer zählt für seine Kategorie und deren übergeordnete Knoten. Auf L4 gibt es dafür keinen Treffer. Component Definitions, Capabilities und eigenständige Components erhalten vollständige Pfade bis L4. In Capabilities eingebundene Components, Controls und Untergruppen sind keine eigenen Ziele. Pro Ziel und Pfad zählt eine Zuordnung. Die Tabelle bündelt alle passenden Pfade eines Ziels in einer Zeile.
 
 ## Trendmapping: bestehendes Scoring
 

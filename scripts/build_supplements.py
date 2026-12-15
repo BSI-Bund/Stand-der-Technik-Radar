@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import hashlib
 import json
 from pathlib import Path
@@ -83,10 +84,15 @@ def publish(base: dict | None = None) -> dict:
         dump_json(ROOT / "data/snapshots/public-radar.json", base)
     else:
         base = load_json(ROOT / "data/snapshots/public-radar.json")
-    combined = combine(base, catalogs, taxonomy_entries(TAXONOMY))
-    if report is None and report_path.exists():
+    modern = base["schema_version"] == "3.0.0"
+    if modern:
+        catalogs = []
+        combined = base
+    else:
+        combined = combine(base, catalogs, taxonomy_entries(TAXONOMY))
+    if not modern and report is None and report_path.exists():
         report = load_json(report_path)
-    if report is not None:
+    if report is not None and not modern:
         replaced = {path for catalog in catalogs for path in catalog["replaces"]}
         sources = [
             source for source in report["stats"]["sources"] if source["path"] not in replaced
@@ -136,6 +142,12 @@ def publish(base: dict | None = None) -> dict:
     provenance_path = ROOT / "docs/data-snapshot.json"
     if provenance_path.exists():
         provenance = load_json(provenance_path)
+        if modern and report:
+            provenance["radar"].update(
+                published_at=base["generated_at"],
+                verified_at=dt.datetime.now(dt.UTC).isoformat(),
+                public_repository_revision=report["source_roots"]["revision"],
+            )
         provenance["radar"]["supplemental_catalogs"] = [
             {"id": item["id"], "source_sha256": item["source_sha256"]} for item in catalogs
         ]

@@ -16,7 +16,14 @@ test('Pages serves the complete KERN app and local assets', async ({ page }) => 
   await page.goto('./');
   await expect(page.getByRole('heading', { name: 'Taxonomie erkunden' })).toBeVisible();
   await expect(page.locator('.stat').first()).toContainText(
-    taxonomy.stats.mapped_controls.toLocaleString('de-DE'),
+    (taxonomy.schema_version === '3.0.0'
+      ? new Set(
+          taxonomy.mappings
+            .filter((m: { item_type: string }) => m.item_type === 'artifact')
+            .map((m: { identity: string }) => m.identity),
+        ).size
+      : taxonomy.stats.mapped_controls
+    ).toLocaleString('de-DE'),
   );
   await expect(page.locator('.sunburst .slice').first()).toBeVisible();
   await expect(page.locator('.kern-btn').first()).toBeVisible();
@@ -41,7 +48,9 @@ test('taxonomy selection, filtering, history and theme work', async ({ page }) =
   expect(page.url()).toBe(chosen);
   const search = page.getByRole('searchbox', { name: 'Inhalte durchsuchen' }).first();
   await search.fill('does-not-exist-xyz');
-  await expect(page.locator('.detail-section').first()).toContainText('Keine Einträge');
+  await expect(page.locator('.detail-section').filter({ has: search }).first()).toContainText(
+    'Keine Einträge',
+  );
   await search.fill('');
   await page.getByRole('link', { name: 'Zur Radarübersicht' }).click();
   await expect(page).toHaveURL(/#radar$/);
@@ -104,7 +113,7 @@ test('all NIST views and a deep taxonomy link remain navigable', async ({ page }
     { id: string; label: string },
   ][]) {
     await page.goto(`./#radar?${new URLSearchParams({ view, node: root.id })}`);
-    await expect(page.locator('#radar-details h2')).toHaveText(root.label);
+    await expect(page.locator('#radar-details .selected-summary h2')).toHaveText(root.label);
     await expect(page.locator('.slice').first()).toBeVisible();
   }
 });

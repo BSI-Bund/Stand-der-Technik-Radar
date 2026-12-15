@@ -297,7 +297,7 @@ export function SunburstChart({
                 key={node.data.id}
                 role="button"
                 tabIndex={0}
-                aria-label={`${node.data.label}, ${node.data.counts.total} Vorkommen, ${node.data.counts.controls} Controls, ${node.data.counts.components} Components`}
+                aria-label={`${node.data.label}, ${countLabel(node.data.counts)}`}
                 aria-pressed={selected}
                 className={[
                   'slice',
@@ -379,13 +379,16 @@ export function SunburstChart({
           >
             <div className="tooltip-title">{hover.label}</div>
             <div>Level {hover.level}</div>
-            <div>
-              {hover.counts.total} Inhalte · {hover.counts.controls} Controls ·{' '}
-              {hover.counts.components} Components
-            </div>
+            <div>{countLabel(hover.counts)}</div>
           </div>
         ) : null}
       </div>
     </section>
   );
+}
+
+function countLabel(c: TaxonomyNode['counts']) {
+  return c.artifacts === undefined
+    ? `${c.total} Vorkommen, ${c.controls} Controls, ${c.components} Components`
+    : `${c.total} Zuordnungen · ${c.artifacts} Artefaktpfade · ${c.groups} Gruppenpfade · ${c.components} Komponentenpfade · ${c.capabilities} Capability-Pfade`;
 }

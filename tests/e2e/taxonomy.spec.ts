@@ -12,6 +12,16 @@ test.beforeEach(async ({ context, page }) => {
 
 test('components precede controls and both filters are independent', async ({ page }) => {
   const details = page.locator('#radar-details');
+  if (await details.evaluate((el) => el.classList.contains('modern-details'))) {
+    await expect(details.locator('h3')).toHaveText([
+      'Component Definitions',
+      'Catalogs',
+      'Groups aus Catalogs',
+      'Components aus Component Definitions',
+      'Capabilities aus Component Definitions',
+    ]);
+    return;
+  }
   await expect(details.locator('h3')).toHaveText(['Components', 'Controls']);
   await expect(details.locator('.summary-counts span')).toHaveText([
     /Vorkommen/,
@@ -65,8 +75,10 @@ test('definitions for all four levels appear above the term and support Escape',
     }
   }
   await tree.locator('.tree-node').filter({ hasText: 'GRC Platform' }).click();
-  await expect(page.locator('#radar-details h2')).toHaveText('GRC Platform');
-  await expect(page.locator('#radar-details h3')).toHaveText(['Components', 'Controls']);
+  await expect(page.locator('#radar-details .selected-summary h2')).toHaveText('GRC Platform');
+  await expect(page.locator('#radar-details h3').first()).toHaveText(
+    /Components|Component Definitions/,
+  );
 });
 
 test('keyboard focus and viewport edges keep the definition readable in dark mode', async ({

@@ -2,7 +2,7 @@ import { buildRadar, eligiblePath, object, parseSource, REPOSITORY, type Source 
 import type { TaxonomyMapData } from '../../domain/types';
 
 export type Snapshot = {
-  version: 1;
+  version: 2;
   revision: string;
   checkedAt: string;
   data: TaxonomyMapData;
@@ -81,6 +81,10 @@ export async function synchronize(previous?: Snapshot): Promise<Snapshot> {
       })
     )
       throw new Error('Die erwarteten Bibliotheksordner fehlen.');
+  if (!entries.some((e) => e.path.startsWith('documentation/taxonomy_mappings/')))
+    throw new Error(
+      'In der öffentlichen Bibliothek sind noch keine Taxonomie-Zuordnungen veröffentlicht.',
+    );
   entries.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
   const old = new Map(previous?.sources.map((source) => [source.path, source]) ?? []);
   const sources = new Array<Source>(entries.length);
@@ -94,13 +98,19 @@ export async function synchronize(previous?: Snapshot): Promise<Snapshot> {
         const entry = entries[index];
         const cached = old.get(entry.path);
         if (cached?.sha === entry.sha) {
-          sources[index] = cached;
+          sources[index] = { ...cached };
           continue;
         }
         try {
           const url = `https://raw.githubusercontent.com/${REPOSITORY}/${revision}/${entry.path.split('/').map(encodeURIComponent).join('/')}`;
           const response = await request(url, 30000);
-          sources[index] = await parseSource(entry.path, entry.sha, await response.text());
+          sources[index] = await parseSource(
+            entry.path,
+            entry.sha,
+            new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(
+              await response.arrayBuffer(),
+            ),
+          );
         } catch (error) {
           controller.abort();
           throw error;
@@ -109,5 +119,5 @@ export async function synchronize(previous?: Snapshot): Promise<Snapshot> {
     }),
   );
   const data = await buildRadar(sources, revision, publishedAt);
-  return { version: 1, revision, checkedAt, data, sources };
+  return { version: 2, revision, checkedAt, data, sources };
 }

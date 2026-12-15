@@ -1,0 +1,343 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SdT-Taxonomie für OSCAL 2.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema-version", "artifact", "taxonomy", "mappings"],
+  "properties": {
+    "schema-version": {
+      "const": "2.0"
+    },
+    "artifact": {
+      "$ref": "#/$defs/artifact"
+    },
+    "taxonomy": {
+      "$ref": "#/$defs/taxonomy"
+    },
+    "mappings": {
+      "type": "array",
+      "minItems": 1,
+      "contains": {
+        "$ref": "#/$defs/artifactTarget"
+      },
+      "minContains": 1,
+      "maxContains": 1,
+      "items": {
+        "if": {
+          "properties": {
+            "status": {
+              "const": "mapped"
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "paths": {
+              "minItems": 1
+            }
+          }
+        },
+        "else": {
+          "properties": {
+            "paths": {
+              "maxItems": 0
+            }
+          }
+        }
+      }
+    }
+  },
+  "if": {
+    "properties": {
+      "artifact": {
+        "properties": {
+          "type": {
+            "const": "component-definition"
+          }
+        }
+      }
+    }
+  },
+  "then": {
+    "properties": {
+      "mappings": {
+        "items": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/artifactTarget"
+            },
+            {
+              "$ref": "#/$defs/capabilityTarget"
+            },
+            {
+              "$ref": "#/$defs/componentTarget"
+            }
+          ],
+          "properties": {
+            "paths": {
+              "items": {
+                "$ref": "#/$defs/path4"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "else": {
+    "properties": {
+      "mappings": {
+        "items": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/artifactTarget"
+            },
+            {
+              "$ref": "#/$defs/groupTarget"
+            }
+          ],
+          "properties": {
+            "paths": {
+              "items": {
+                "$ref": "#/$defs/path3"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "text": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "uuid": {
+      "type": "string",
+      "pattern": "^[a-fA-F0-9]{8}(-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}$",
+      "not": {
+        "const": "00000000-0000-0000-0000-000000000000"
+      }
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "uuid",
+        "document-ids",
+        "title",
+        "version",
+        "oscal-version",
+        "last-modified",
+        "sha256"
+      ],
+      "properties": {
+        "type": {
+          "enum": ["catalog", "profile", "component-definition"]
+        },
+        "uuid": {
+          "$ref": "#/$defs/uuid"
+        },
+        "document-ids": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["identifier"],
+            "properties": {
+              "identifier": {
+                "$ref": "#/$defs/text"
+              },
+              "scheme": {
+                "$ref": "#/$defs/text"
+              }
+            }
+          }
+        },
+        "title": {
+          "$ref": "#/$defs/text"
+        },
+        "version": {
+          "$ref": "#/$defs/text"
+        },
+        "oscal-version": {
+          "$ref": "#/$defs/text"
+        },
+        "last-modified": {
+          "$ref": "#/$defs/text"
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "taxonomy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "namespace", "sha256", "definitions"],
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/text"
+        },
+        "namespace": {
+          "const": "https://github.com/BSI-Bund/Stand-der-Technik-Bibliothek/tree/main/documentation/namespaces"
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "definitions": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["source", "href", "sha256"],
+          "properties": {
+            "source": {
+              "const": "documentation/namespaces/SdT-Taxonomie-Definitionen.csv"
+            },
+            "href": {
+              "const": "https://github.com/BSI-Bund/Stand-der-Technik-Bibliothek/blob/main/documentation/namespaces/SdT-Taxonomie-Definitionen.csv"
+            },
+            "sha256": {
+              "$ref": "#/$defs/sha256"
+            }
+          }
+        }
+      }
+    },
+    "path3": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["Taxonomy-L1", "Taxonomy-L2", "Taxonomy-L3"],
+      "properties": {
+        "Taxonomy-L1": {
+          "$ref": "#/$defs/text"
+        },
+        "Taxonomy-L2": {
+          "$ref": "#/$defs/text"
+        },
+        "Taxonomy-L3": {
+          "$ref": "#/$defs/text"
+        }
+      }
+    },
+    "path4": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["Taxonomy-L1", "Taxonomy-L2", "Taxonomy-L3", "Taxonomy-L4"],
+      "properties": {
+        "Taxonomy-L1": {
+          "$ref": "#/$defs/text"
+        },
+        "Taxonomy-L2": {
+          "$ref": "#/$defs/text"
+        },
+        "Taxonomy-L3": {
+          "$ref": "#/$defs/text"
+        },
+        "Taxonomy-L4": {
+          "$ref": "#/$defs/text"
+        }
+      }
+    },
+    "artifactTarget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "uuid", "status", "paths"],
+      "properties": {
+        "type": {
+          "const": "artifact"
+        },
+        "uuid": {
+          "$ref": "#/$defs/uuid"
+        },
+        "paths": {
+          "type": "array",
+          "uniqueItems": true
+        },
+        "status": {
+          "enum": ["mapped", "unmapped"]
+        }
+      }
+    },
+    "groupTarget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "uuid", "title", "uuid-source", "status", "paths"],
+      "properties": {
+        "type": {
+          "const": "group"
+        },
+        "uuid": {
+          "$ref": "#/$defs/uuid"
+        },
+        "title": {
+          "$ref": "#/$defs/text"
+        },
+        "uuid-source": {
+          "enum": ["uuid", "alt-identifier", "id"]
+        },
+        "id": {
+          "$ref": "#/$defs/text"
+        },
+        "paths": {
+          "type": "array",
+          "uniqueItems": true
+        },
+        "status": {
+          "enum": ["mapped", "unmapped"]
+        }
+      }
+    },
+    "componentTarget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "uuid", "title", "status", "paths"],
+      "properties": {
+        "type": {
+          "const": "component"
+        },
+        "uuid": {
+          "$ref": "#/$defs/uuid"
+        },
+        "title": {
+          "$ref": "#/$defs/text"
+        },
+        "paths": {
+          "type": "array",
+          "uniqueItems": true
+        },
+        "status": {
+          "enum": ["mapped", "unmapped"]
+        }
+      }
+    },
+    "capabilityTarget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "uuid", "name", "status", "paths"],
+      "properties": {
+        "type": {
+          "const": "capability"
+        },
+        "uuid": {
+          "$ref": "#/$defs/uuid"
+        },
+        "name": {
+          "$ref": "#/$defs/text"
+        },
+        "paths": {
+          "type": "array",
+          "uniqueItems": true
+        },
+        "status": {
+          "enum": ["mapped", "unmapped"]
+        }
+      }
+    }
+  }
+}
