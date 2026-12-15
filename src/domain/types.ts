@@ -1,4 +1,7 @@
 export type TaxonomyCounts = {
+  groups?: number;
+  artifacts?: number;
+  capabilities?: number;
   controls: number;
   components: number;
   total: number;
@@ -24,7 +27,9 @@ export type TaxonomyNode = {
 
 export type TaxonomyMapping = {
   mapping_key: string;
-  item_type: 'control' | 'component';
+  item_type: 'control' | 'component' | 'group' | 'artifact' | 'capability';
+  source_type?: 'catalog' | 'component-definition';
+  document_ids?: string[];
   id: string;
   identity: string;
   title: string;
@@ -49,6 +54,9 @@ export type TaxonomyMapData = {
   schema_version: string;
   generated_at: string;
   stats: {
+    mapped_groups?: number;
+    mapped_artifacts?: number;
+    mapped_capabilities?: number;
     mapped_total: number;
     mapped_controls: number;
     mapped_components: number;

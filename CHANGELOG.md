@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2026-12-15 – Separate Taxonomie-Zuordnungen
+
+- Radar und Datenimport lesen Zuordnungen im Format 2.0 aus der öffentlichen Bibliothek und prüfen die zugehörigen OSCAL-Fassungen.
+- Die Auswahl trennt Artefakte, Groups, Components und Capabilities. Mehrere Pfade eines Ziels erscheinen zusammen.
+- Der historische Stand bleibt bis zur ersten erfolgreichen Synchronisierung verfügbar. Trenddaten bleiben unverändert.
+
 ## 2026-12-14 – Browserprüfungen für Windows
 
 - Der Sprunglink „Zum Inhalt springen“ steht explizit am Anfang der Tab-Reihenfolge, auch wenn der Browser normale Links überspringt.

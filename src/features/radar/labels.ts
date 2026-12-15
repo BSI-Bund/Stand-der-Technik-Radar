@@ -67,7 +67,9 @@ export function withLayoutValue(node: TaxonomyNode): ChartNode {
   return {
     ...node,
     valueForLayout: node.children?.length
-      ? undefined
+      ? node.kind === 'product_category'
+        ? Math.max(0, node.counts.total - node.children.reduce((sum, c) => sum + c.counts.total, 0))
+        : undefined
       : (node.display_weight ?? Math.max(0.36, node.counts.total)),
     children: node.children?.map(withLayoutValue),
   };

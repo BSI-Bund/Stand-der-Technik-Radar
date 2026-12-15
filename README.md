@@ -1,6 +1,6 @@
 # Stand der Technik-Radar
 
-Das Radar macht Controls und Components der [Stand der Technik-Bibliothek](https://github.com/BSI-Bund/Stand-der-Technik-Bibliothek) entlang ihrer Taxonomie und in Bezug auf BSI-Trendanalysen erkundbar.
+Das Radar macht die Inhalte der [Stand der Technik-Bibliothek](https://github.com/BSI-Bund/Stand-der-Technik-Bibliothek) entlang ihrer Taxonomie und in Bezug auf BSI-Trendanalysen erkundbar.
 
 **[Radar öffnen](https://bsi-bund.github.io/Stand-der-Technik-Radar/)** · [Bedienung](docs/user-guide.md) · [Entwicklung](CONTRIBUTING.md) · [Architektur](docs/architecture.md) · [Betrieb und GitHub Pages](docs/deployment.md)
 
@@ -10,22 +10,22 @@ Die Oberfläche basiert auf **KERN UX 2.8.2** mit lokal ausgelieferter Fira Sans
 
 Mit Tab und Enter gelangen Sie nach dem Laden über „Zum Inhalt springen“ direkt zum Hauptinhalt.
 
-- **Radar:** Controls und Components entlang von NIST-Funktion, Technologiedomäne, Produktkategorie und Produkt-/Servicegruppe finden. In „Taxonomie als Liste“ zeigen Mauszeiger oder Tastaturfokus die Definition zu jedem Begriff. Unter dem Radar stehen zuerst die Components und danach die Controls mit Suche, Herkunft und Quellenlinks.
+- **Radar** – Artefakte und ihre Inhalte entlang von NIST-Funktion, Technologiedomäne, Produktkategorie und Produkt-/Servicegruppe finden. In „Taxonomie als Liste“ zeigen Mauszeiger oder Tastaturfokus die Definition zu jedem Begriff. Zuerst erscheinen **Component Definitions**, dann **Catalogs** mit Titel, UUID und allen Dokumentkennungen (document-id). Darunter stehen Groups aus Catalogs sowie Components und Capabilities aus Component Definitions in getrennten Tabellen. Jede Tabelle lässt sich einzeln durchsuchen.
 - **Trendmapping:** Einen Jahrgang und ein Thema wählen, zugeordnete Inhalte und das Trendprofil mit Präsenz, Tiefe, Breite und Abdeckung ansehen. Die Themenauswahl funktioniert auch ohne Bedienung des Diagramms.
 
 Beim Öffnen der Radar-Ansicht wird die öffentliche Bibliothek automatisch auf neue Veröffentlichungen geprüft. Neue und geänderte Quelldateien werden eingelesen; bei unverändertem Stand genügt eine Revisionsabfrage. Der Browser hält einen lokalen Cache vor. Aktualisierungsstatus und Quellstand sind sichtbar; bei einem Fehler bleibt der letzte verfügbare Stand ausdrücklich als Rückfallstand erkennbar. Das Trendmapping wird weiterhin redaktionell aktualisiert. Details: [Automatischer Bibliotheksabruf](docs/live-library.md).
 
-Die Taxonomie stammt aus den OSCAL-Properties der Quellen. Das Trendmapping ist eine separate automatische thematische Zuordnung. Die Werte sind **keine Wahrscheinlichkeiten, Qualitätsurteile oder Konformitätsnachweise**. Ein Control kann in mehreren Quelldateien vorkommen; solche Vorkommen werden getrennt dargestellt.
+Die Zuordnungen stammen aus separaten JSON-Dateien unter `documentation/taxonomy_mappings/`. Das Trendmapping ist eine separate automatische thematische Zuordnung. Die Werte sind **keine Wahrscheinlichkeiten, Qualitätsurteile oder Konformitätsnachweise**. Ein Control kann in mehreren Quelldateien vorkommen; solche Vorkommen werden getrennt dargestellt.
 
 ## Inhalte richtig lesen
 
-Ein Control beschreibt eine Anforderung oder Maßnahme, eine Component ein Umsetzungsobjekt. Gezählt werden Vorkommen je Quelldatei, nicht ausschließlich eindeutige fachliche Identitäten. Das Trendprofil unterscheidet Präsenz (Anzahl und Stärke der Treffer), Tiefe (fachliche Ausprägung), Breite (berührte Teilaspekte) und Abdeckung (zusammenfassender Wert). Diese Orientierung ersetzt keine Prüfung der vollständigen OSCAL-Quelle.
+Ein Control beschreibt eine Anforderung oder Maßnahme, eine Component ein Umsetzungsobjekt. Im Radar zählt jeder Pfad eines Ziels einmal. Das Trendprofil unterscheidet Präsenz (Anzahl und Stärke der Treffer), Tiefe (fachliche Ausprägung), Breite (berührte Teilaspekte) und Abdeckung (zusammenfassender Wert). Diese Orientierung ersetzt keine Prüfung der vollständigen OSCAL-Quelle.
 
 Die Anleitung führt die nützlichen fachlichen Erläuterungen der bisherigen öffentlichen README fort. Bedienung, Seitennavigation und Hosting wurden auf die neue Anwendung angepasst; die frühere Begrenzung auf 80 Trendtreffer entfällt.
 
-## Vorübergehender Kernel-Zusatzkatalog
+## Übergang zu separaten Zuordnungen
 
-Bis die öffentliche Bibliothek ausreichend taxonomisierte Inhalte enthält, ergänzt der lokal erstellte Kernel die Radar-Ansicht. Seine Einträge sind als **Zusatzkatalog** gekennzeichnet und über den Herkunftsfilter auswählbar. Die öffentliche Bibliothek wird weiterhin automatisch aktualisiert. Der Zusatzkatalog wird getrennt versioniert und kann später gezielt deaktiviert werden; siehe [Zusatzkatalog pflegen oder entfernen](docs/supplemental-catalogs.md). Das Trendmapping bleibt separat gepflegt.
+Fehlen die Zuordnungsdateien in der öffentlichen Bibliothek, bleibt der letzte vollständige Stand sichtbar. Ohne passenden Cache zeigt das Radar den mitgelieferten historischen Stand mit Controls und Kernel-Zusatzkatalog. Sobald die Bibliothek gültige Zuordnungen veröffentlicht, wechselt das Radar beim nächsten Abgleich automatisch zur neuen Ansicht. Der historische Zusatzkatalog entfällt dabei.
 
 ## Übernahme in das öffentliche Repository
 

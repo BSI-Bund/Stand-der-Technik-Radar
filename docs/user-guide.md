@@ -1,6 +1,6 @@
 # Stand der Technik-Radar
 
-Das Stand der Technik-Radar ist eine interaktive Übersicht über Inhalte der [Stand-der-Technik-Bibliothek](https://github.com/BSI-Bund/Stand-der-Technik-Bibliothek). Es verbindet zwei unterschiedliche Perspektiven: Das **Radar** ordnet Controls und Components in eine vierstufige Taxonomie ein. Das **Trendmapping** zeigt, welche Inhalte thematisch zu ausgewerteten BSI-Trendanalysen passen.
+Das Stand der Technik-Radar ist eine interaktive Übersicht über Inhalte der [Stand-der-Technik-Bibliothek](https://github.com/BSI-Bund/Stand-der-Technik-Bibliothek). Es verbindet zwei unterschiedliche Perspektiven: Das **Radar** ordnet Artefakte und ihre Inhalte in eine vierstufige Taxonomie ein. Das **Trendmapping** zeigt, welche Inhalte thematisch zu ausgewerteten BSI-Trendanalysen passen.
 
 Öffnen Sie das [Radar](https://bsi-bund.github.io/Stand-der-Technik-Radar/) in einem aktuellen Browser. Wechseln Sie oben zwischen „Radar“ und „Trendmapping“. Drücken Sie nach dem Laden Tab und dann Enter, um mit „Zum Inhalt springen“ die Navigation zu überspringen und direkt zum Hauptinhalt zu wechseln.
 
@@ -13,17 +13,17 @@ Die Taxonomie umfasst vier Ebenen:
 3. Produktkategorie
 4. Produkt- oder Servicegruppe
 
-Die Zuordnung stammt aus den Taxonomieangaben der jeweiligen Controls und Components; das Radar ermittelt sie nicht selbst. Ein **Control** beschreibt eine Anforderung oder Maßnahme. Eine **Component** beschreibt ein Umsetzungsobjekt in einer Component Definition.
+Die Bibliothek veröffentlicht separate Zuordnungsdateien. Catalogs und ihre Groups reichen bis zur Produktkategorie auf Ebene 3. Component Definitions, ihre eigenständigen Components und ihre Capabilities reichen bis Ebene 4. Ein Treffer für einen Inhalt bedeutet keine automatische Zuordnung des gesamten Artefakts.
 
-In der Gesamtansicht sehen Sie zunächst NIST-Funktionen und Technologiedomänen. Wählen Sie ein Segment aus, um in die tieferen Ebenen zu wechseln und die Unterthemen zu erkunden. Die Diagrammauswahl hält die aktuelle Scrollposition; sie springt nicht zur Ergebnisliste. Unter dem Radar erscheinen zuerst die **Components**, dann die **Controls** mit Titel, Herkunft und vollständigem Taxonomiepfad.
+In der Gesamtansicht sehen Sie zunächst NIST-Funktionen und Technologiedomänen. Wählen Sie ein Segment aus, um in die tieferen Ebenen zu wechseln und die Unterthemen zu erkunden. Die Diagrammauswahl hält die aktuelle Scrollposition; sie springt nicht zur Ergebnisliste. Zuerst erscheinen **Component Definitions**, dann **Catalogs** mit Titel, UUID und allen Dokumentkennungen (document-id). Darunter stehen Groups aus Catalogs sowie Components und Capabilities aus Component Definitions in getrennten Tabellen. Jede Tabelle lässt sich einzeln durchsuchen.
 
 In **„Taxonomie als Liste“** öffnen Sie mit „+“ die Unterthemen. Bewegen Sie den Mauszeiger auf einen Begriff oder wechseln Sie mit der Tabulatortaste dorthin. Die Definition erscheint oberhalb des Eintrags. Reicht der Platz am oberen Bildschirmrand nicht aus, erscheint sie darunter. Mit Escape schließen Sie die Definition, ohne die Auswahl zu ändern.
 
-Mit der Segmentsuche finden Sie Themen im Kreisdiagramm. Die Schaltflächen „+“ und „−“ verändern die Ansicht. Beim Heranzoomen nutzt das Diagramm die gesamte verfügbare Panelbreite; seine Höhe und Kreisproportionen bleiben erhalten. „Zur Übersicht“ führt zur Gesamtansicht zurück. In den Detailtabellen können Sie nach ID, Titel, Quelle oder Taxonomie suchen und nach Herkunft filtern. Bei öffentlich verfügbaren Quelldateien führt ein Link direkt zur Quelle. Die Browser-Navigation „Zurück“ und „Vorwärts“ funktioniert auch nach einer Themenauswahl.
+Mit der Segmentsuche finden Sie Themen im Kreisdiagramm. Die Schaltflächen „+“ und „−“ verändern die Ansicht. Beim Heranzoomen nutzt das Diagramm die gesamte verfügbare Panelbreite; seine Höhe und Kreisproportionen bleiben erhalten. „Zur Übersicht“ führt zur Gesamtansicht zurück. In den Detailtabellen können Sie nach UUID, document-id, Titel, Quelle oder Taxonomie suchen. Bei öffentlich verfügbaren Quelldateien führt ein Link direkt zur Quelle. Die Browser-Navigation „Zurück“ und „Vorwärts“ funktioniert auch nach einer Themenauswahl.
 
 ### Was die Zahlen bedeuten
 
-Die drei Übersichtskarten zeigen die Anzahl der **Controls**, der **Components** und der **Produkt- und Servicegruppen mit Treffern** im Radar. Gezählt werden Treffer pro Quelldatei: Derselbe Control kann in mehreren Katalogen stehen und je nach Kontext unterschiedlichen Themen zugeordnet sein. Solche Treffer bleiben getrennt sichtbar.
+Die Übersichtskarten zählen unterschiedliche direkt zugeordnete Artefakte, Inhalte und belegte Taxonomiepfade. Im Diagramm zählt jede Kombination aus Ziel und Pfad einmal. Mehrere Pfade eines Ziels stehen zusammen in einer Tabellenzeile. Lange Listen können Sie aufklappen.
 
 Die angezeigten Mengen beschreiben die im Radar dargestellten Inhalte. Sie sind weder eine Bewertung ihrer Qualität noch ein Nachweis vollständiger Abdeckung eines Themengebiets.
 
@@ -42,7 +42,7 @@ Unter „Gemappte Inhalte“ sehen Sie die einzelnen Treffer mit Zuordnungswerte
 
 ## Datenstand und Herkunft
 
-Der Datenstand steht oben in der Radar-Ansicht. In den Detailtabellen sehen Sie die Herkunft jedes Treffers; bei öffentlich verfügbaren Quelldateien können Sie die Quelle direkt öffnen. Beim Öffnen wird die öffentliche Bibliothek geprüft. Der Aktualisierungsstatus zeigt, ob der Abgleich erfolgreich war. „Quellstand“ verlinkt die verwendete Revision; „Geprüft“ nennt den letzten erfolgreichen Abgleich. „Datenstand“ bezeichnet den Zeitpunkt der Quellrevision, nicht den heutigen Abruf. Der automatische Abruf verarbeitet öffentliche Catalogs und Component Definitions mit vollständiger gültiger Taxonomie. Vorübergehend ergänzt der lokal erstellte Kernel diesen Bestand; seine Einträge erscheinen als „Zusatzkatalog“ und lassen sich über „Herkunft“ filtern. Der Abgleichzeitpunkt bezieht sich auf die öffentliche Bibliothek. Das Trendmapping behält seinen separat gepflegten Datenstand.
+Der Datenstand steht oben in der Radar-Ansicht. In den Detailtabellen sehen Sie die Herkunft jedes Treffers; bei öffentlich verfügbaren Quelldateien können Sie die Quelle direkt öffnen. Beim Öffnen wird die öffentliche Bibliothek geprüft. Der Aktualisierungsstatus zeigt, ob der Abgleich erfolgreich war. „Quellstand“ verlinkt die verwendete Revision; „Geprüft“ nennt den letzten erfolgreichen Abgleich. „Datenstand“ bezeichnet den Zeitpunkt der Quellrevision, nicht den heutigen Abruf. Der automatische Abruf verarbeitet öffentliche Catalogs und Component Definitions mit vollständiger gültiger Taxonomie. Fehlen die Zuordnungsdateien in der öffentlichen Bibliothek, bleibt der letzte vollständige Stand sichtbar. Ohne passenden Cache zeigt das Radar den mitgelieferten historischen Stand mit Controls und Kernel-Zusatzkatalog. Sobald die Bibliothek gültige Zuordnungen veröffentlicht, wechselt das Radar beim nächsten Abgleich automatisch zur neuen Ansicht. Der historische Zusatzkatalog entfällt dabei.
 
 Das Radar ist eine Orientierungshilfe für die Recherche. Für die fachliche Bewertung eines Controls oder einer Component sollten Sie den vollständigen Inhalt und seine Quellen im jeweiligen Katalog beziehungsweise in der Component Definition lesen.
 

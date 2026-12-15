@@ -1,4 +1,6 @@
-# Vorübergehender Kernel-Zusatzkatalog
+# Historischer Kernel-Zusatzkatalog
+
+Diese Anleitung gilt nur für Rückfallstände im Radarformat 2.0.0. Der Live-Abruf und Rückfallstände ab 3.0.0 verwenden ausschließlich die separaten öffentlichen Zuordnungen.
 
 ## Zweck und Herkunft
 

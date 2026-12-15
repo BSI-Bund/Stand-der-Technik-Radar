@@ -1,10 +1,11 @@
-"""Build the radar from explicit OSCAL Taxonomy-L1..L4 properties only."""
+"""Build the radar from sidecars or reproduce historical pre-migration snapshots."""
 
 from __future__ import annotations
 
 import argparse
 import datetime as dt
 import hashlib
+import json
 import subprocess
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -351,6 +352,34 @@ def build_views(taxonomy: list[dict[str, str]], mappings: list[dict[str, Any]]) 
 def build(
     repo_root: Path, extra_catalogs: list[Path], taxonomy_path: Path = TAXONOMY
 ) -> dict[str, Any]:
+    if (repo_root / "documentation/taxonomy_mappings").is_dir():
+        if extra_catalogs or taxonomy_path != TAXONOMY:
+            raise ValueError(
+                "Separate Zuordnungen erfordern die kanonische Taxonomie ohne Zusatzkataloge."
+            )
+        commit = subprocess.run(
+            ["git", "-C", str(repo_root), "rev-parse", "HEAD"], capture_output=True, text=True
+        )
+        revision = commit.stdout.strip() if commit.returncode == 0 else "main"
+        date = (
+            subprocess.check_output(
+                ["git", "-C", str(repo_root), "show", "-s", "--format=%cI", "HEAD"], text=True
+            ).strip()
+            if commit.returncode == 0
+            else dt.datetime.now(dt.UTC).isoformat()
+        )
+        result = subprocess.run(
+            ["node", str(ROOT / "scripts/import-taxonomy.mjs"), str(repo_root), revision, date],
+            check=True,
+            stdout=subprocess.PIPE,
+            encoding="utf-8",
+        )
+        return json.loads(result.stdout)
+    if repo_root.resolve() == DEFAULT_REPO_ROOT.resolve():
+        raise ValueError(
+            "Keine separaten Taxonomie-Zuordnungen veröffentlicht. Rückfallstand bleibt erhalten."
+        )
+    # Historical fixtures and pre-migration checkouts only.
     taxonomy = taxonomy_entries(taxonomy_path)
     mappings, issues, scan_stats = scan(repo_root, extra_catalogs, taxonomy)
     views = build_views(taxonomy, mappings)
@@ -388,7 +417,15 @@ def public_view(output: dict[str, Any]) -> dict[str, Any]:
         "generated_at": output["generated_at"],
         "stats": {
             key: output["stats"][key]
-            for key in ("mapped_total", "mapped_controls", "mapped_components")
+            for key in (
+                "mapped_total",
+                "mapped_controls",
+                "mapped_components",
+                "mapped_artifacts",
+                "mapped_capabilities",
+                "mapped_groups",
+            )
+            if key in output["stats"]
         },
         "hierarchy": output["hierarchy"],
         "views": output["views"],
@@ -417,9 +454,7 @@ def main() -> None:
     from build_supplements import publish
 
     combined = publish(output)
-    print(
-        f"Radar: {combined['stats']['mapped_total']} belegte Vorkommen einschließlich aktivierter Zusatzkataloge."
-    )
+    print(f"Radar: {combined['stats']['mapped_total']} Zuordnungen.")
 
 
 if __name__ == "__main__":

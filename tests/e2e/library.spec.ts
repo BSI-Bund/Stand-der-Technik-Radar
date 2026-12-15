@@ -1,43 +1,22 @@
 import { test, expect, type BrowserContext } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-const taxonomy = JSON.parse(readFileSync('data/source/taxonomy/stand-der-technik.json', 'utf8'));
+import {
+  catalogFiles,
+  componentFiles,
+  sourcePath as firstPath,
+  mappingPath,
+} from '../libraryFixtures';
 const baseline = JSON.parse(readFileSync('public/generated/taxonomy-map.json', 'utf8'));
-const props = [1, 2, 3, 4].map((level) => ({
-  name: `Taxonomy-L${level}`,
-  value: taxonomy.entries[0][`Taxonomy-L${level}`],
-}));
-const firstPath = 'control_layer/New/Live-catalog.json';
-const componentPath = 'implementation_layer/New/Live-component_definition.json';
 const sha = (letter: string) => letter.repeat(40);
-function catalog(title: string) {
-  return {
-    catalog: {
-      uuid: 'live-catalog',
-      metadata: { title: 'Live Catalog' },
-      controls: [{ id: 'live-control', title, props }],
-    },
-  };
+function blobs(files: Record<string, unknown>, letter: string) {
+  return Object.fromEntries(
+    Object.entries(files).map(([key, body]) => [key, { body, sha: sha(letter) }]),
+  );
 }
-function component() {
-  return {
-    'component-definition': {
-      uuid: 'live-definition',
-      metadata: { title: 'Live Components' },
-      components: [{ uuid: 'live-component', title: 'Live component', props }],
-    },
-  };
-}
-async function library(context: BrowserContext, withSupplements = false) {
-  if (!withSupplements)
-    await context.route('**/generated/supplemental-catalogs.json', (route) =>
-      route.fulfill({ json: { schema_version: '1.0.0', catalogs: [] } }),
-    );
+async function library(context: BrowserContext) {
   const state = {
     revision: sha('a'),
-    files: { [firstPath]: { sha: sha('c'), body: catalog('First published control') } } as Record<
-      string,
-      { sha: string; body: unknown }
-    >,
+    files: blobs(catalogFiles(), 'c'),
     failure: 0,
     broken: false,
     raw: [] as string[],
@@ -94,27 +73,26 @@ test('loads fresh public contents, keeps them cached and only fetches changes on
   const state = await library(context);
   await page.goto('./');
   await expect(page.getByRole('status')).toContainText('Mit öffentlicher Bibliothek abgeglichen');
-  await expect(page.locator('#radar-details')).toContainText('First published control');
-  expect(state.raw).toHaveLength(1);
+  await expect(page.locator('#radar-details')).toContainText('First published group');
+  expect(state.raw).toHaveLength(2);
   expect(state.raw[0]).toContain(`/${sha('a')}/`);
   await page.reload();
   await expect(page.getByRole('status')).toContainText('Mit öffentlicher Bibliothek abgeglichen');
-  expect(state.raw).toHaveLength(1);
+  expect(state.raw).toHaveLength(2);
   expect(state.api).toBe(3);
   state.revision = sha('d');
-  state.files[componentPath] = { sha: sha('e'), body: component() };
+  Object.assign(state.files, blobs(componentFiles(), 'e'));
   await page.reload();
   await expect(page.getByRole('status')).toContainText('Quellstand ddddddd');
   await expect(page.locator('#radar-details')).toContainText('Live component');
-  expect(state.raw).toHaveLength(2);
+  expect(state.raw).toHaveLength(4);
   state.revision = sha('f');
-  state.files[firstPath] = { sha: sha('f'), body: catalog('Updated published control') };
-  delete state.files[componentPath];
+  state.files = blobs(catalogFiles('Updated published group'), 'f');
   await page.reload();
   await expect(page.getByRole('status')).toContainText('Quellstand fffffff');
-  await expect(page.locator('#radar-details')).toContainText('Updated published control');
+  await expect(page.locator('#radar-details')).toContainText('Updated published group');
   await expect(page.locator('#radar-details')).not.toContainText('Live component');
-  expect(state.raw).toHaveLength(3);
+  expect(state.raw).toHaveLength(6);
 });
 test('network errors retain the latest complete cache with a visible status and successful retry', async ({
   page,
@@ -127,7 +105,7 @@ test('network errors retain the latest complete cache with a visible status and 
   await page.reload();
   await expect(page.getByRole('status')).toContainText('Aktualisierung nicht möglich');
   await expect(page.getByRole('status')).toContainText('zuletzt erfolgreich geladene Stand');
-  await expect(page.locator('#radar-details')).toContainText('First published control');
+  await expect(page.locator('#radar-details')).toContainText('First published group');
   state.failure = 0;
   await page.getByRole('button', { name: 'Erneut prüfen' }).click();
   await expect(page.getByRole('status')).toContainText('Mit öffentlicher Bibliothek abgeglichen');
@@ -144,14 +122,12 @@ test('partial downloads and invalid taxonomy never replace a complete snapshot',
   state.broken = true;
   await page.reload();
   await expect(page.getByRole('status')).toContainText('Aktualisierung nicht möglich');
-  await expect(page.locator('#radar-details')).toContainText('First published control');
+  await expect(page.locator('#radar-details')).toContainText('First published group');
   state.broken = false;
-  state.files[firstPath].body = {
-    catalog: { controls: [{ id: 'invalid', props: props.slice(1) }] },
-  };
+  state.files[firstPath].body = catalogFiles('stale')[firstPath];
   await page.getByRole('button', { name: 'Erneut prüfen' }).click();
   await expect(page.getByRole('status')).toContainText('Ungültige Taxonomie');
-  await expect(page.locator('#radar-details')).toContainText('First published control');
+  await expect(page.locator('#radar-details')).toContainText('First published group');
 });
 test('empty published mappings replace older results, and trend data never triggers a library update', async ({
   page,
@@ -165,11 +141,14 @@ test('empty published mappings replace older results, and trend data never trigg
   await page.getByRole('link', { name: 'Radar', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('Mit öffentlicher Bibliothek abgeglichen');
   state.revision = sha('d');
-  state.files = {};
+  const files = catalogFiles();
+  for (const row of files[mappingPath].mappings)
+    Object.assign(row!, { status: 'unmapped', paths: [] });
+  state.files = blobs(files, 'd');
   await page.getByRole('button', { name: 'Erneut prüfen' }).click();
   await expect(page.getByRole('status')).toContainText('Quellstand ddddddd');
   await expect(page.locator('.stat').first()).toContainText('0');
-  await expect(page.locator('#radar-details')).not.toContainText('First published control');
+  await expect(page.locator('#radar-details')).not.toContainText('First published group');
 });
 // Keep each domain within its own test budget. The same label can occur in several
 // NIST functions, and D3 orders segments by weight rather than by source order.
@@ -284,36 +263,48 @@ test('a damaged browser cache is discarded and rebuilt from the public source', 
   );
   await page.reload();
   await expect(page.getByRole('status')).toContainText('Mit öffentlicher Bibliothek abgeglichen');
-  await expect(page.locator('#radar-details')).toContainText('First published control');
-  expect(state.raw).toHaveLength(2);
+  await expect(page.locator('#radar-details')).toContainText('First published group');
+  expect(state.raw).toHaveLength(4);
 });
 
-test('Kernel overlay survives refresh and disappears after removal without contaminating the public cache', async ({
+test('separates artifacts and contents, groups paths, searches document IDs and excludes legacy controls', async ({
   page,
   context,
 }) => {
-  const state = await library(context, true);
+  const state = await library(context);
+  Object.assign(state.files, blobs(componentFiles(), 'e'));
   await page.goto('./');
   await expect(page.getByRole('status')).toContainText('Mit öffentlicher Bibliothek abgeglichen');
-  await expect(page.locator('.stat').first()).toContainText('902');
-  const controls = page
-    .locator('.detail-section')
-    .filter({ has: page.getByRole('heading', { name: 'Controls', exact: true }) });
-  await controls.getByRole('combobox').selectOption('manual');
-  await expect(controls.locator('tbody')).toContainText('Zusatzkatalog');
-  await page.reload();
-  await expect(page.getByRole('status')).toContainText('Mit öffentlicher Bibliothek abgeglichen');
-  await expect(page.locator('.stat').first()).toContainText('902');
-  expect(state.raw).toHaveLength(1);
-  await context.route('**/generated/supplemental-catalogs.json', (route) =>
-    route.fulfill({ json: { schema_version: '1.0.0', catalogs: [] } }),
-  );
-  await page.reload();
-  await expect(page.getByRole('status')).toContainText('Mit öffentlicher Bibliothek abgeglichen');
-  await expect(page.locator('.stat').first().locator('strong')).toHaveText('1');
-  expect(state.raw).toHaveLength(1);
+  const details = page.locator('#radar-details');
+  await expect(details.locator('h3')).toHaveText([
+    'Component Definitions',
+    'Catalogs',
+    'Groups aus Catalogs',
+    'Components aus Component Definitions',
+    'Capabilities aus Component Definitions',
+  ]);
+  await expect(details.locator('tbody tr')).toHaveCount(5);
+  await expect(details.locator('tbody').first().locator('.mapping-path')).toHaveCount(2);
+  await expect(details).toContainText('Live capability');
+  await expect(details).not.toContainText('Zusatzkatalog');
+  const search = details.getByRole('searchbox').first();
+  await search.fill('555555555552');
+  await expect(details.locator('tbody').first()).toContainText('Keine Einträge');
+  await expect(details.locator('tbody').nth(1)).toContainText('Live Catalog');
+  await search.fill('555555555555');
+  await expect(details.locator('tbody').first()).toContainText('Live Components');
+  for (const width of [320, 375, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+      .toBeLessThanOrEqual(width);
+    await search.clear();
+    await search.blur();
+    await details.screenshot({
+      path: 'artifacts/' + test.info().project.name + '-details-' + width + '.png',
+    });
+  }
 });
-
 test('zoom uses the full panel width while retaining height, scale and circular proportions', async ({
   page,
   context,
@@ -358,4 +349,30 @@ test('zoom uses the full panel width while retaining height, scale and circular 
   await page
     .locator('.map-panel')
     .screenshot({ path: `artifacts/${test.info().project.name}-wide-zoom.png` });
+});
+test('waits for publication and switches automatically to L3 and L4 without inheritance', async ({
+  page,
+  context,
+}) => {
+  const state = await library(context);
+  delete state.files[mappingPath];
+  await page.goto('./');
+  await expect(page.getByRole('status')).toContainText('noch keine Taxonomie-Zuordnungen');
+  expect(state.raw).toHaveLength(0);
+  state.revision = sha('d');
+  state.files = blobs({ ...catalogFiles(), ...componentFiles() }, 'd');
+  await page.getByRole('button', { name: 'Erneut prüfen' }).click();
+  await expect(page.getByRole('status')).toContainText('Quellstand ddddddd');
+  const tree = page.getByRole('navigation', { name: 'Taxonomie-Themen' });
+  const details = page.locator('#radar-details');
+  for (const label of ['Govern', 'Governance, Risk & Compliance', 'Governance Tooling']) {
+    const node = tree.locator('.tree-node').filter({ hasText: label }).first();
+    await node.click();
+  }
+  await expect(details.locator('.selected-summary h2')).toHaveText('Governance Tooling');
+  await expect(details).toContainText('First published group');
+  await tree.locator('.tree-node').filter({ hasText: 'GRC Platform' }).first().click();
+  await expect(details.locator('.selected-summary h2')).toHaveText('GRC Platform');
+  await expect(details).not.toContainText('Live Catalog');
+  await expect(details).toContainText('Live capability');
 });

@@ -10,6 +10,10 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def test_supplement_removal_restores_public_fallback_without_changing_trends():
     base = json.loads((ROOT / "data/snapshots/public-radar.json").read_text())
+    if base["schema_version"] == "3.0.0":
+        assert json.loads((ROOT / "public/generated/taxonomy-map.json").read_text()) == base
+        assert all(m["source_origin"] == "public" for m in base["mappings"])
+        return
     catalog = json.loads((ROOT / "data/supplements/kernel-g0.json").read_text())
     config = json.loads((ROOT / "data/configs/radar-supplements.json").read_text())
     overlay = {**catalog, "replaces": config["catalogs"][0]["replaces"]}

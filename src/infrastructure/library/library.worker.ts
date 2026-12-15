@@ -1,7 +1,5 @@
 import { synchronize, type LibraryMessage } from './sync';
 import { readSnapshot, writeSnapshot } from './storage';
-import { applySupplements, readSupplements } from './supplements';
-import { dataUrl } from '../load';
 function send(message: LibraryMessage) {
   if (message.type === 'error') self.postMessage(message);
   else {
@@ -12,16 +10,10 @@ function send(message: LibraryMessage) {
 self.onmessage = async () => {
   const previous = await readSnapshot();
   try {
-    const response = await fetch(dataUrl('generated/supplemental-catalogs.json'), {
-      cache: 'no-cache',
-      signal: AbortSignal.timeout(15000),
-    });
-    if (!response.ok) throw new Error('Die lokalen Zusatzkataloge konnten nicht geladen werden.');
-    const supplements = readSupplements(await response.json());
-    if (previous) send({ type: 'cached', snapshot: await applySupplements(previous, supplements) });
+    if (previous) send({ type: 'cached', snapshot: previous });
     const snapshot = await synchronize(previous);
     await writeSnapshot(snapshot);
-    send({ type: 'fresh', snapshot: await applySupplements(snapshot, supplements) });
+    send({ type: 'fresh', snapshot: snapshot });
   } catch (error) {
     send({
       type: 'error',

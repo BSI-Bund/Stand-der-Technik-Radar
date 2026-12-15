@@ -2,7 +2,7 @@
 
 ## Systemgrenze
 
-Das Radar ist eine statische React-/TypeScript-Anwendung mit Vite. Das Radar prüft die öffentliche Bibliothek beim Öffnen und bereitet geänderte OSCAL-Dateien in einem Web Worker auf. IndexedDB speichert vollständige geprüfte Radardaten und kompakte Dateiergebnisse. Python berechnet weiterhin redaktionelle Trendzuordnungen und den mitgelieferten Radar-Rückfallstand. Es gibt keinen eigenen Serverprozess oder serverseitige Datenbank.
+Das Radar ist eine statische React-/TypeScript-Anwendung mit Vite. Das Radar prüft die öffentliche Bibliothek beim Öffnen und bereitet geänderte OSCAL- und Zuordnungsdateien in einem Web Worker auf. IndexedDB speichert vollständige geprüfte Radardaten und kompakte Dateiergebnisse. Python berechnet weiterhin redaktionelle Trendzuordnungen und den mitgelieferten Radar-Rückfallstand. Es gibt keinen eigenen Serverprozess oder serverseitige Datenbank.
 
 ## Verantwortlichkeiten
 
@@ -29,7 +29,7 @@ Mit `node scripts/export-taxonomy.mjs taxonomie.csv` lassen sich dieselben Texte
 
 ## Datenfluss
 
-Radar: `main`-Revision → unveränderlicher Git-Dateibaum → neue/geänderte OSCAL-Dateien → Worker-Validierung und Taxonomiebaum → atomarer IndexedDB-Stand → React. Für die Darstellung wird eine separat versionierte Zusatzkatalog-Projektion auf den öffentlichen Stand angewendet. Der öffentliche Cache enthält keine Zusatzkatalog-Daten. Bei unveränderter Revision wird der Cache übernommen; bei Fehlern der letzte vollständige Stand angezeigt. Details und Grenzen siehe [live-library.md](live-library.md).
+Radar: `main`-Revision → unveränderlicher Git-Dateibaum → neue/geänderte OSCAL- und Zuordnungsdateien → Worker-Validierung und Taxonomiebaum → atomarer IndexedDB-Stand → React. Der Browser und der lokale Import über `scripts/import-taxonomy.mjs` verwenden dieselbe Logik in `src/infrastructure/library/oscal.ts`. Der öffentliche Cache enthält keine Zusatzkatalog-Daten. Bei unveränderter Revision wird der Cache übernommen; bei Fehlern der letzte vollständige Stand angezeigt. Details und Grenzen siehe [live-library.md](live-library.md).
 
 Der separate redaktionelle Datenfluss bleibt:
 
@@ -42,7 +42,7 @@ Der separate redaktionelle Datenfluss bleibt:
   → Datenladefunktionen → React-Fachansicht
 ```
 
-Die Taxonomie wird ausschließlich aus vollständigen `Taxonomy-L1` bis `Taxonomy-L4`-Properties übernommen. Das Trendmapping verwendet seine eigene TF-IDF-/Term-/Facetten-Bewertung. Ein Datenpunkt ist ein Objektvorkommen pro Quelldatei; gleiche fachliche Identitäten in unterschiedlichen Katalogkontexten bleiben erhalten.
+Das Radar verwendet [separate Zuordnungen](mapping-method.md) mit drei oder vier Ebenen. Das Trendmapping verwendet seine eigene TF-IDF-/Term-/Facetten-Bewertung. Ein Datenpunkt ist ein Objektvorkommen pro Quelldatei; gleiche fachliche Identitäten in unterschiedlichen Katalogkontexten bleiben erhalten.
 
 ## Navigation und Performance
 

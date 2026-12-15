@@ -45,14 +45,20 @@ assert.deepEqual(
   'Nur freigegebene UI-Dateien dürfen veröffentlicht werden.',
 );
 const taxonomy = await read('taxonomy-map.json');
-assert.equal(taxonomy.schema_version, '2.0.0');
+const modern = taxonomy.schema_version === '3.0.0';
+if (!modern) assert.equal(taxonomy.schema_version, '2.0.0');
 assert.deepEqual(
   Object.keys(taxonomy).sort(),
   ['schema_version', 'generated_at', 'stats', 'hierarchy', 'views', 'mappings'].sort(),
 );
 assert.deepEqual(
   Object.keys(taxonomy.stats).sort(),
-  ['mapped_total', 'mapped_controls', 'mapped_components'].sort(),
+  [
+    'mapped_total',
+    'mapped_controls',
+    'mapped_components',
+    ...(modern ? ['mapped_groups', 'mapped_artifacts', 'mapped_capabilities'] : []),
+  ].sort(),
 );
 assert.equal(taxonomy.stats.mapped_total, taxonomy.mappings.length);
 assert.equal(
@@ -63,6 +69,23 @@ assert.equal(
   taxonomy.stats.mapped_components,
   taxonomy.mappings.filter((m) => m.item_type === 'component').length,
 );
+if (modern) {
+  for (const type of ['artifact', 'group', 'capability'])
+    assert.equal(
+      taxonomy.stats['mapped_' + (type === 'capability' ? 'capabilities' : type + 's')],
+      taxonomy.mappings.filter((m) => m.item_type === type).length,
+    );
+  for (const m of taxonomy.mappings) {
+    assert.ok(m.document_ids.length && m.uuid && m.source_origin === 'public');
+    assert.ok(
+      (m.source_type === 'catalog'
+        ? ['artifact', 'group']
+        : ['artifact', 'component', 'capability']
+      ).includes(m.item_type),
+    );
+    assert.equal(Boolean(m.taxonomy.product_group), m.source_type === 'component-definition');
+  }
+}
 const ids = new Set(taxonomy.mappings.map((m) => m.mapping_key));
 assert.equal(ids.size, taxonomy.mappings.length);
 function walk(node) {
@@ -71,7 +94,14 @@ function walk(node) {
     entries.every((id) => ids.has(id)),
     `Unbekannte Zuordnung in ${node.id}`,
   );
-  assert.equal(node.counts.total, node.counts.controls + node.counts.components);
+  assert.equal(
+    node.counts.total,
+    node.counts.controls +
+      node.counts.components +
+      (node.counts.groups ?? 0) +
+      (node.counts.artifacts ?? 0) +
+      (node.counts.capabilities ?? 0),
+  );
   for (const child of node.children || []) walk(child);
 }
 walk(taxonomy.hierarchy);
@@ -103,7 +133,7 @@ const supplements = await read('supplemental-catalogs.json');
 assert.equal(supplements.schema_version, '1.0.0');
 const config = JSON.parse(await readFile('data/configs/radar-supplements.json', 'utf8'));
 const configured = [];
-for (const entry of config.catalogs.filter((entry) => entry.enabled)) {
+for (const entry of config.catalogs.filter((entry) => !modern && entry.enabled)) {
   assert.match(entry.file, /^[a-z0-9-]+\.json$/);
   const projection = JSON.parse(await readFile(`data/supplements/${entry.file}`, 'utf8'));
   assert.equal(projection.id, entry.id);

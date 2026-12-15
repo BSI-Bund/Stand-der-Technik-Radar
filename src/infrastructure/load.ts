@@ -38,7 +38,7 @@ export function loadTaxonomyMap() {
   return load<TaxonomyMapData>(
     'generated/taxonomy-map.json',
     (data) =>
-      data.schema_version === '2.0.0' &&
+      ['2.0.0', '3.0.0'].includes(data.schema_version) &&
       Array.isArray(data.mappings) &&
       Boolean(data.hierarchy && data.stats),
   );
