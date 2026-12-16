@@ -2,6 +2,8 @@
 
 ## Automatisch
 
+Die Diagrammtests prüfen für alle NIST-Funktionen und Technologiedomänen, dass leere Produktgruppen keinen Platz belegen und direkte Kategoriezuordnungen genau einmal zählen. Die Browsertests prüfen die Ringe und die Legende bei „Respond“, die Ebenen in den Tooltips sowie das Hinzufügen und Entfernen von L4-Zuordnungen bei laufender Anwendung.
+
 - TypeScript prüft den gesamten `src/`-Baum strikt und ohne explizites `any`.
 - ESLint und Prettier prüfen JavaScript/TypeScript und formatierbare Projektdateien; Ruff prüft und formatiert Python.
 - Vitest schützt Hash-Navigation, Unterpfad-Auflösung und die deterministische Diagrammanordnung.

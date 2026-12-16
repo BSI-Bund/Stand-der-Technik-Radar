@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2026-12-16 – Produktgruppen im Radar
+
+- Das Diagramm zeigt nur Produktgruppen mit Zuordnungen im gewählten Ausschnitt. Ringbreiten und Legende passen sich beim Aktualisieren der Bibliothek an.
+- Tooltips zeigen die Taxonomieebene unabhängig von der gewählten Mitte. Auf schmalen Bildschirmen bleibt der Kreis bei Standardzoom vollständig sichtbar.
+
 ## 2026-12-16 – Öffentliche Mapping-Dateien als einzige Radarquelle
 
 - Der Abgleich funktioniert auch dann, wenn die separat veröffentlichte OSCAL-Fassung abweicht. Die Tabellen nennen die im Mapping ausgewiesene Version und verlinken auf die Mapping-Datei.

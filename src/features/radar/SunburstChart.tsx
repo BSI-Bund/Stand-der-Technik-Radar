@@ -18,6 +18,7 @@ import {
 type HoverState = {
   x: number;
   y: number;
+  root: TaxonomyNode;
   label: string;
   level: number;
   counts: TaxonomyNode['counts'];
@@ -49,26 +50,28 @@ function centerLines(root: TaxonomyNode): string[] {
   return lines.slice(0, 3);
 }
 
-function ringLegend(root: TaxonomyNode): Array<{ ring: string; label: string }> {
-  if (root.kind === 'function') {
-    return [
-      { ring: 'Mitte', label: 'NIST-Funktion' },
-      { ring: 'Innenring', label: 'Technologiedomänen' },
-      { ring: 'Mittelring', label: 'Produktkategorien' },
-      { ring: 'Außenring', label: 'Produktgruppen' },
-    ];
-  }
-  if (root.kind === 'technology_domain') {
-    return [
-      { ring: 'Mitte', label: 'Technologiedomäne' },
-      { ring: 'Innenring', label: 'Produktkategorien' },
-      { ring: 'Außenring', label: 'Produktgruppen' },
-    ];
-  }
-  return [
-    { ring: 'Innenring', label: 'NIST-Funktionen' },
-    { ring: 'Außenring', label: 'Technologiedomänen' },
-  ];
+const taxonomyLevel = {
+  overview: 0,
+  function: 1,
+  technology_domain: 2,
+  product_category: 3,
+  product_group: 4,
+};
+
+function ringLegend(root: TaxonomyNode, depth: number) {
+  const labels = ['NIST-Funktionen', 'Technologiedomänen', 'Produktkategorien', 'Produktgruppen'];
+  const start = root.kind ? taxonomyLevel[root.kind] : 0;
+  return labels.slice(start, start + depth).map((label, index) => ({
+    ring:
+      depth === 1
+        ? 'Ring'
+        : index === 0
+          ? 'Innenring'
+          : index === depth - 1
+            ? 'Außenring'
+            : 'Mittelring',
+    label,
+  }));
 }
 
 export function SunburstChart({
@@ -98,7 +101,8 @@ export function SunburstChart({
   const isFunctionDrilldown = root.kind === 'function';
   const coreRadius = radius * (isFunctionDrilldown ? 0.13 : 0.19);
   const viewSize = size / zoom;
-  const viewWidth = viewSize * viewportRatio;
+  const viewWidth = viewSize * Math.max(1, viewportRatio);
+  const viewHeight = viewSize / Math.min(1, viewportRatio);
   useEffect(() => {
     const viewport = viewportRef.current;
     if (!viewport) return;
@@ -119,9 +123,8 @@ export function SunburstChart({
       : root.kind === 'technology_domain'
         ? 'Technologiedomäne'
         : '';
-  const legendRows = ringLegend(root);
 
-  const nodes = useMemo(() => {
+  const { nodes, depth } = useMemo(() => {
     const prepared = withLayoutValue(root);
     const h = hierarchy<ChartNode>(prepared)
       .sum((d) => d.valueForLayout ?? 0)
@@ -130,17 +133,19 @@ export function SunburstChart({
       .size([tau, radius])(h)
       .descendants()
       .filter((d) => d.depth > 0);
-    if (root.kind === 'function') {
-      const maxDepth = Math.max(1, ...descendants.map((node) => node.depth));
-      const innerRadius = radius * 0.145;
-      const ringWidth = (radius - innerRadius) / maxDepth;
+    if (root.kind === 'function' || root.kind === 'technology_domain') {
+      const innerRadius = coreRadius + radius * 0.015;
+      const ringWidth = (radius - innerRadius) / Math.max(1, h.height);
       descendants.forEach((node) => {
         node.y0 = innerRadius + (node.depth - 1) * ringWidth;
         node.y1 = innerRadius + node.depth * ringWidth;
       });
     }
-    return descendants;
-  }, [root, radius]);
+    return { nodes: descendants, depth: h.height };
+  }, [root, radius, coreRadius]);
+  const legendRows = ringLegend(root, depth);
+  const ringDescription = depth === 1 ? 'einem Ring' : depth === 2 ? 'zwei Ringen' : 'drei Ringen';
+  const hasSelection = nodes.some((node) => node.data.id === selectedId);
 
   const matchedIds = useMemo(() => {
     if (!normalizedQuery) return new Set<string>();
@@ -244,6 +249,12 @@ export function SunburstChart({
         onClick={(event) => event.stopPropagation()}
       >
         <div className="ring-legend-title">Legende</div>
+        {coreSubtitle && (
+          <div className="ring-legend-row">
+            <span>Mitte</span>
+            <strong>{coreSubtitle}</strong>
+          </div>
+        )}
         {legendRows.map((row) => (
           <div className="ring-legend-row" key={`${root.id}-${row.ring}`}>
             <span>{row.ring}</span>
@@ -254,10 +265,10 @@ export function SunburstChart({
       <div ref={viewportRef} className="chart-wrap" onClick={onClearSelection}>
         <svg
           ref={svgRef}
-          viewBox={`${-viewWidth / 2} ${-viewSize / 2} ${viewWidth} ${viewSize}`}
+          viewBox={`${-viewWidth / 2} ${-viewHeight / 2} ${viewWidth} ${viewHeight}`}
           className="sunburst"
           role="group"
-          aria-label={`Taxonomie-Kreisdiagramm mit ${isFunctionDrilldown ? 'drei' : 'zwei'} Ringen`}
+          aria-label={`Taxonomie-Kreisdiagramm mit ${ringDescription}`}
         >
           <circle r={coreRadius} className="sunburst-core" />
           <text className="core-title" textAnchor="middle">
@@ -284,11 +295,9 @@ export function SunburstChart({
               node.ancestors().some((a) => a.data.id === selectedId) ||
               node.descendants().some((a) => a.data.id === selectedId);
             const inSearch = !normalizedQuery || matchedIds.has(node.data.id);
-            const dimmed = (selectedId !== 'root' && !inSelection) || !inSearch;
+            const dimmed = (hasSelection && !inSelection) || !inSearch;
             const matched = Boolean(normalizedQuery && matchedIds.has(node.data.id));
-            const empty =
-              (node.data.kind === 'product_group' || node.data.level >= 3) &&
-              node.data.counts.total === 0;
+            const level = node.data.kind ? taxonomyLevel[node.data.kind] : node.data.level;
             const fill = fillForNode(node);
             const visibleFill = dimmed ? mixWithWhite(fill, 0.66) : fill;
             const label = labelStates[node.data.id];
@@ -298,13 +307,13 @@ export function SunburstChart({
                 role="button"
                 tabIndex={0}
                 aria-label={`${node.data.label}, ${countLabel(node.data.counts)}`}
+                data-level={level}
                 aria-pressed={selected}
                 className={[
                   'slice',
                   selected ? 'selected' : '',
                   dimmed ? 'dimmed' : '',
                   matched ? 'matched' : '',
-                  empty ? 'empty-slice' : '',
                 ]
                   .filter(Boolean)
                   .join(' ')}
@@ -325,8 +334,9 @@ export function SunburstChart({
                   setHover({
                     x: event.clientX,
                     y: event.clientY,
+                    root,
                     label: node.data.label,
-                    level: node.data.level,
+                    level,
                     counts: node.data.counts,
                   })
                 }
@@ -369,7 +379,7 @@ export function SunburstChart({
             );
           })}
         </svg>
-        {hover ? (
+        {hover?.root === root ? (
           <div
             className="tooltip"
             style={{

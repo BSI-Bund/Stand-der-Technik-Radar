@@ -56,22 +56,24 @@ export function mixWithWhite(hex: string, amount: number): string {
 
 export function fillForNode(node: { depth: number; data: TaxonomyNode }): string {
   const base = node.data.color ?? '#64748b';
-  if ((node.data.kind === 'product_group' || node.data.level >= 3) && node.data.counts.total === 0)
-    return mixWithWhite(base, 0.76);
   if (node.depth === 1) return mixWithWhite(base, 0.48);
   if (node.depth === 2) return mixWithWhite(base, 0.32);
   return mixWithWhite(base, 0.16);
 }
 
 export function withLayoutValue(node: TaxonomyNode): ChartNode {
+  // Keep the full vocabulary for navigation. Prune before D3 computes depth and angles.
+  const children = node.children
+    ?.filter((child) => child.kind !== 'product_group' || child.counts.total > 0)
+    .map(withLayoutValue);
   return {
     ...node,
-    valueForLayout: node.children?.length
+    children,
+    valueForLayout: children?.length
       ? node.kind === 'product_category'
-        ? Math.max(0, node.counts.total - node.children.reduce((sum, c) => sum + c.counts.total, 0))
+        ? Math.max(0, node.counts.total - children.reduce((sum, c) => sum + c.counts.total, 0))
         : undefined
       : (node.display_weight ?? Math.max(0.36, node.counts.total)),
-    children: node.children?.map(withLayoutValue),
   };
 }
 
