@@ -9,9 +9,8 @@ export type Source = {
   path: string;
   sha: string;
   sha256: string;
-  kind: 'catalog' | 'component-definition' | 'control' | null;
-  inventory?: Inventory;
-  sidecar?: ObjectValue;
+  kind: 'catalog' | 'component-definition' | null;
+  artifactKey?: string;
   objects: number;
   withoutTaxonomy: number;
   mappings: TaxonomyMapping[];
@@ -46,239 +45,156 @@ function slug(...parts: string[]) {
 // Fingerprints of the canonical skill files after CRLF normalization.
 export const vocabularyHash = 'e38e12003592e5502872b35189578a61dfcdf084c0487a3dfd5c77afbcd90067';
 export const definitionsHash = '8c7175b0a0f292ebb5563bfcf290cb2b63adf31009ff003384053e5ebf9ea538';
-const mappingDir = 'documentation/taxonomy_mappings/';
-export function eligiblePath(path: string): boolean {
-  const parts = path.split('/');
+export const mappingDir = 'documentation/taxonomy_mappings/';
+export function eligiblePath(path: string) {
   return (
-    (/^(control_layer|implementation_layer)\/.+\.json$/i.test(path) ||
-      (path.startsWith(mappingDir) && path.endsWith('.taxonomy.json'))) &&
-    !parts.some((part) => ['archiv', 'beispiel'].includes(part.toLowerCase())) &&
-    !parts.some((part) => ['.', '..', ''].includes(part))
+    path.startsWith(mappingDir) &&
+    path.endsWith('.taxonomy.json') &&
+    !path
+      .split('/')
+      .some((part) => ['archiv', 'beispiel', '.', '..', ''].includes(part.toLowerCase()))
   );
 }
 
-type Target = { type: TaxonomyMapping['item_type']; uuid: string; title: string; id: string };
-type Inventory = { header: ObjectValue; targets: Target[] };
 const uuidPattern =
   /^(?!00000000-0000-0000-0000-000000000000$)[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/;
 const uuid = (value: unknown) => text(value).toLowerCase();
-function groupId(group: ObjectValue) {
-  const ids = list(group.props)
-    .map(object)
-    .filter((p) => p.name === 'alt-identifier' && (!p.ns || p.ns === 'https://bsi.bund.de/ns/sdt'))
-    .map((p) => uuid(p.value))
-    .filter((value) => uuidPattern.test(value));
-  const id = uuid(group.id).replace(/^_/, '');
-  if (uuidPattern.test(id)) ids.push(id);
-  if (group.uuid) ids.push(uuid(group.uuid));
-  return new Set(ids).size === 1 ? ids[0] : '';
-}
+const prefixes = new Set(
+  taxonomy.entries.map((row) => pathKey(LEVELS.slice(0, 3).map((level) => row[level]))),
+);
 
-function inventory(body: ObjectValue, type: string): Inventory {
-  const meta = object(body.metadata ?? {});
-  const header = {
-    type,
-    uuid: uuid(body.uuid),
-    title: meta.title,
-    version: meta.version,
-    'document-ids': meta['document-ids'],
-    'last-modified': meta['last-modified'],
-    'oscal-version': meta['oscal-version'],
-  };
-  const targets: Target[] = [
-    { type: 'artifact', uuid: header.uuid, title: text(meta.title), id: header.uuid },
-  ];
-  if (type === 'catalog') {
-    for (const group of list(body.groups).map(object)) {
-      const key = groupId(group);
-      targets.push({
-        type: 'group',
-        uuid: key,
-        id: text(group.id) || key,
-        title: text(group.title),
-      });
-    }
-  } else {
-    const embedded = new Set<string>();
-    for (const cap of list(body.capabilities).map(object)) {
-      targets.push({
-        type: 'capability',
-        uuid: uuid(cap.uuid),
-        id: uuid(cap.uuid),
-        title: text(cap.name),
-      });
-      for (const ref of list(cap['incorporates-components']).map(object))
-        embedded.add(uuid(ref['component-uuid']));
-    }
-    for (const component of list(body.components).map(object)) {
-      const key = uuid(component.uuid);
-      if (!embedded.has(key))
-        targets.push({ type: 'component', uuid: key, id: key, title: text(component.title) });
-    }
-  }
-  return { header, targets };
-}
-
+/** A mapping describes its own artifact revision, which may differ from the published OSCAL file. */
 export async function parseSource(path: string, sha: string, raw: string): Promise<Source> {
   const doc = object(JSON.parse(raw.replace(/^\uFEFF/, '')));
-  const sha256 = await digest(raw.replace(/\r\n/g, '\n'), 'SHA-256');
   const source: Source = {
     path,
     sha,
-    sha256,
+    sha256: await digest(raw.replace(/\r\n/g, '\n'), 'SHA-256'),
     kind: null,
     objects: 0,
     withoutTaxonomy: 0,
     mappings: [],
   };
-  if (path.startsWith(mappingDir)) {
-    if (doc['schema-version'] !== '2.0')
-      throw new Error('Unbekannte Version der Taxonomie-Zuordnungen.');
-    const type = object(doc.artifact).type;
-    if (type === 'profile') return source;
-    if (type !== 'catalog' && type !== 'component-definition')
-      throw new Error('Unbekannter Artefakttyp.');
-    const vocabulary = object(doc.taxonomy);
-    if (
-      vocabulary.name !== taxonomy.name ||
-      vocabulary.sha256 !== vocabularyHash ||
-      object(vocabulary.definitions).sha256 !== definitionsHash
+  if (!eligiblePath(path)) return source;
+  const fail = new Error('Ungültige Taxonomie-Zuordnung in ' + path + '.');
+  if (doc['schema-version'] !== '2.0')
+    throw new Error('Unbekannte Version der Taxonomie-Zuordnungen.');
+  const header = object(doc.artifact);
+  const type = header.type;
+  if (type === 'profile') return source;
+  if (type !== 'catalog' && type !== 'component-definition') throw fail;
+  const vocabulary = object(doc.taxonomy);
+  if (
+    vocabulary.name !== taxonomy.name ||
+    vocabulary.sha256 !== vocabularyHash ||
+    object(vocabulary.definitions).sha256 !== definitionsHash
+  )
+    throw new Error('Unbekannte Taxonomie oder Definitionsfassung in ' + path + '.');
+  const ids = list(header['document-ids']).map((id) => text(object(id).identifier));
+  const root = uuid(header.uuid);
+  const filename = path.split('/').at(-1)!.slice(0, -'.taxonomy.json'.length).toLowerCase();
+  if (
+    !uuidPattern.test(root) ||
+    !ids.length ||
+    ids.some((id) => !id.trim()) ||
+    (uuidPattern.test(filename) && !ids.some((id) => id.toLowerCase() === filename)) ||
+    !/^[a-f0-9]{64}$/.test(text(header.sha256)) ||
+    ['version', 'title', 'last-modified', 'oscal-version'].some(
+      (field) => !text(header[field]).trim(),
     )
-      throw new Error('Unbekannte Taxonomie oder Definitionsfassung in ' + path + '.');
-    source.sidecar = doc;
-  } else {
-    const type = path.startsWith('control_layer/') ? 'catalog' : 'component-definition';
-    if (doc[type]) {
-      source.kind = type;
-      source.inventory = inventory(object(doc[type]), type);
-      source.objects = source.inventory.targets.length;
-      source.withoutTaxonomy = source.objects;
-    }
-  }
-  return source;
-}
-
-function identifiers(header: ObjectValue) {
-  return list(header['document-ids'])
-    .map(object)
-    .map((id) => [text(id.scheme), text(id.identifier)])
-    .sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
-}
-const prefixes = new Set(
-  taxonomy.entries.map((row) => pathKey(LEVELS.slice(0, 3).map((level) => row[level]))),
-);
-
-/** Rejoin even cached files on every changed revision. Never inherit paths across targets. */
-async function resolveMappings(sources: Source[]) {
-  const artifacts = sources.filter((s) => s.inventory);
-  for (const source of artifacts) {
-    source.mappings = [];
-    source.withoutTaxonomy = source.objects;
-  }
-  if (!sources.some((s) => s.sidecar))
-    throw new Error('Keine Zuordnungen für Catalogs oder Component Definitions vorhanden.');
+  )
+    throw fail;
+  source.kind = type;
+  source.artifactKey = type + ':' + root;
+  const catalog = type === 'catalog';
   const seen = new Set<string>();
-  for (const file of sources) {
-    const doc = file.sidecar;
-    if (!doc) continue;
-    const header = object(doc.artifact);
-    const ids = identifiers(header);
-    const key = header.type + ':' + uuid(header.uuid);
-    const source = artifacts.find(
-      (s) =>
-        s.kind === header.type &&
-        s.inventory!.header.uuid === uuid(header.uuid) &&
-        s.sha256 === header.sha256,
-    );
-    const fail = new Error(
-      'Ungültige Taxonomie oder veralteter Artefaktbezug in ' + file.path + '.',
-    );
+  for (const entry of list(doc.mappings).map(object)) {
+    const target = entry.type;
     if (
-      !source?.inventory ||
-      !uuidPattern.test(uuid(header.uuid)) ||
-      seen.has(key) ||
-      !ids.length ||
-      ids.some((id) => !id[1]) ||
-      JSON.stringify(ids) !== JSON.stringify(identifiers(source.inventory.header)) ||
-      ['version', 'title', 'last-modified', 'oscal-version'].some(
-        (field) => !text(header[field]) || header[field] !== source.inventory!.header[field],
-      )
+      target !== 'artifact' &&
+      target !== 'group' &&
+      target !== 'component' &&
+      target !== 'capability'
     )
       throw fail;
-    seen.add(key);
-    const targets = new Map(source.inventory.targets.map((t) => [t.type + ':' + t.uuid, t]));
-    if (new Set(source.inventory.targets.map((t) => t.uuid)).size !== source.objects) throw fail;
-    const catalog = header.type === 'catalog';
-    for (const entry of list(doc.mappings).map(object)) {
-      const targetKey = text(entry.type) + ':' + uuid(entry.uuid);
-      const target = targets.get(targetKey);
-      if (!target || !uuidPattern.test(target.uuid) || !Array.isArray(entry.paths)) throw fail;
+    const id = uuid(entry.uuid);
+    if (!uuidPattern.test(id) || seen.has(id) || !Array.isArray(entry.paths)) throw fail;
+    if (target === 'artifact') {
+      if (id !== root) throw fail;
+    } else if (
+      id === root ||
+      (catalog ? target !== 'group' : target !== 'capability' && target !== 'component')
+    )
+      throw fail;
+    const title = text(
+      target === 'artifact' ? header.title : target === 'capability' ? entry.name : entry.title,
+    );
+    if (!title.trim()) throw fail;
+    seen.add(id);
+    source.objects++;
+    if (entry.status === 'unmapped' && !entry.paths.length) {
+      source.withoutTaxonomy++;
+      continue;
+    }
+    if (entry.status !== 'mapped' || !entry.paths.length) throw fail;
+    const used = new Set<string>();
+    const identity = source.artifactKey + ':' + target + ':' + id;
+    for (const p of entry.paths.map(object)) {
+      const values = LEVELS.slice(0, catalog ? 3 : 4).map((level) => text(p[level]));
+      const hash = pathKey(values);
       if (
-        target.type !== 'artifact' &&
-        target.title !== entry[target.type === 'capability' ? 'name' : 'title']
+        values.some((v) => !v || v.includes('\x1f')) ||
+        Object.keys(p).length !== values.length ||
+        !(catalog ? prefixes : valid).has(hash) ||
+        used.has(hash)
       )
         throw fail;
-      if (target.type === 'group' && entry.id !== undefined && target.id !== entry.id) throw fail;
-      targets.delete(targetKey);
-      if (entry.status === 'unmapped' && !entry.paths.length) continue;
-      if (entry.status !== 'mapped' || !entry.paths.length) throw fail;
-      source.withoutTaxonomy--;
-      const used = new Set<string>();
-      for (const path of entry.paths.map(object)) {
-        const values = LEVELS.slice(0, catalog ? 3 : 4).map((level) => text(path[level]));
-        const hash = pathKey(values);
-        if (
-          values.some((v) => !v || v.includes('\x1f')) ||
-          Object.keys(path).length !== values.length ||
-          !(catalog ? prefixes : valid).has(hash) ||
-          used.has(hash)
-        )
-          throw fail;
-        used.add(hash);
-        const [l1, l2, l3, l4] = values;
-        const leaf_id = (catalog ? 'function-domain-category:' : 'leaf:') + (await slug(...values));
-        source.mappings.push({
-          mapping_key: key + ':' + targetKey + ':' + leaf_id,
-          item_type: target.type,
-          identity: key + ':' + targetKey,
-          uuid: target.uuid,
-          id: target.id,
-          title: target.title,
-          source_type: catalog ? 'catalog' : 'component-definition',
-          document_ids: ids.map((id) => id[1]),
-          source_title: text(header.title),
-          source_uuid: uuid(header.uuid),
-          source_path: source.path,
-          source_origin: 'public',
-          source_url: null,
-          taxonomy: {
-            leaf_id,
-            level1: l1,
-            level2: l2,
-            product_category: l3,
-            product_group: l4,
-            level3: l4 ?? l3,
-          },
-        });
-      }
+      used.add(hash);
+      const [l1, l2, l3, l4] = values;
+      const leaf_id = (catalog ? 'function-domain-category:' : 'leaf:') + (await slug(...values));
+      source.mappings.push({
+        mapping_key: identity + ':' + leaf_id,
+        item_type: target,
+        identity,
+        uuid: id,
+        id: text(entry.id) || id,
+        title,
+        source_type: type,
+        document_ids: ids,
+        source_title: text(header.title),
+        source_uuid: root,
+        source_version: text(header.version),
+        source_path: path,
+        source_origin: 'public',
+        source_url: null,
+        taxonomy: {
+          leaf_id,
+          level1: l1,
+          level2: l2,
+          product_category: l3,
+          product_group: l4,
+          level3: l4 ?? l3,
+        },
+      });
     }
-    if (targets.size) throw fail;
   }
+  if (!seen.has(root)) throw fail;
+  return source;
 }
 export async function buildRadar(
   sources: Source[],
   revision: string,
   publishedAt: string,
 ): Promise<TaxonomyMapData> {
-  const modern = sources.some((s) => s.sidecar || s.inventory || s.path.startsWith(mappingDir));
-  if (modern) await resolveMappings(sources);
+  const keys = sources.flatMap((s) => (s.artifactKey ? [s.artifactKey] : []));
+  if (sources.length && !keys.length)
+    throw new Error('Keine Zuordnungen für Catalogs oder Component Definitions vorhanden.');
+  if (new Set(keys).size !== keys.length)
+    throw new Error('Doppelte Taxonomie-Zuordnung eines Artefakts.');
   const mappings = sources.flatMap((source) =>
     source.mappings.map((mapping) => ({
       ...mapping,
-      source_url:
-        mapping.source_origin === 'manual'
-          ? null
-          : `https://github.com/${REPOSITORY}/blob/${revision}/${mapping.source_path.split('/').map(encodeURIComponent).join('/')}`,
+      source_url: `https://github.com/${REPOSITORY}/blob/${revision}/${mapping.source_path.split('/').map(encodeURIComponent).join('/')}`,
     })),
   );
   const byNode = new Map<string, TaxonomyMapping[]>();
@@ -313,7 +229,7 @@ export async function buildRadar(
     details?: string,
   ): TaxonomyNode => {
     const items = byNode.get(id) ?? [];
-    const controls = items.filter((item) => item.item_type === 'control').length;
+
     return {
       id,
       label,
@@ -322,16 +238,12 @@ export async function buildRadar(
       ...(color ? { color } : {}),
       ...(details ? { details } : {}),
       counts: {
-        controls,
         components: items.filter((i) => i.item_type === 'component').length,
         total: items.length,
-        ...(modern
-          ? {
-              groups: items.filter((i) => i.item_type === 'group').length,
-              artifacts: items.filter((i) => i.item_type === 'artifact').length,
-              capabilities: items.filter((i) => i.item_type === 'capability').length,
-            }
-          : {}),
+
+        groups: items.filter((i) => i.item_type === 'group').length,
+        artifacts: items.filter((i) => i.item_type === 'artifact').length,
+        capabilities: items.filter((i) => i.item_type === 'capability').length,
       },
       mapping_ids: items.map((item) => item.mapping_key),
       children: [],
@@ -403,21 +315,18 @@ export async function buildRadar(
     category.children!.push(node(lk, l4, 2, 'product_group', category.color, row.details));
   }
   slugs.clear();
-  const mappedControls = mappings.filter((item) => item.item_type === 'control').length;
+
   return {
-    schema_version: modern ? '3.0.0' : '2.0.0',
+    schema_version: '3.0.0',
     generated_at: publishedAt,
     stats: {
       mapped_total: mappings.length,
-      mapped_controls: mappedControls,
+
       mapped_components: overview.counts.components,
-      ...(modern
-        ? {
-            mapped_groups: overview.counts.groups,
-            mapped_artifacts: overview.counts.artifacts,
-            mapped_capabilities: overview.counts.capabilities,
-          }
-        : {}),
+
+      mapped_groups: overview.counts.groups,
+      mapped_artifacts: overview.counts.artifacts,
+      mapped_capabilities: overview.counts.capabilities,
     },
     hierarchy: overview,
     views: { overview, functions, domains },

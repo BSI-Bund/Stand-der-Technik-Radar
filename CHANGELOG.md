@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2026-12-16 – Öffentliche Mapping-Dateien als einzige Radarquelle
+
+- Der Abgleich funktioniert auch dann, wenn die separat veröffentlichte OSCAL-Fassung abweicht. Die Tabellen nennen die im Mapping ausgewiesene Version und verlinken auf die Mapping-Datei.
+- Der Kernel-G0-Zusatzkatalog und der historische Control-Rückfallstand entfallen. Live-Abruf und mitgelieferter Stand verwenden denselben Parser.
+
 ## 2026-12-15 – Separate Taxonomie-Zuordnungen
 
 - Radar und Datenimport lesen Zuordnungen im Format 2.0 aus der öffentlichen Bibliothek und prüfen die zugehörigen OSCAL-Fassungen.

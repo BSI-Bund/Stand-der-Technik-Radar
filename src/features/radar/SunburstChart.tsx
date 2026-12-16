@@ -388,7 +388,5 @@ export function SunburstChart({
 }
 
 function countLabel(c: TaxonomyNode['counts']) {
-  return c.artifacts === undefined
-    ? `${c.total} Vorkommen, ${c.controls} Controls, ${c.components} Components`
-    : `${c.total} Zuordnungen · ${c.artifacts} Artefaktpfade · ${c.groups} Gruppenpfade · ${c.components} Komponentenpfade · ${c.capabilities} Capability-Pfade`;
+  return `${c.total} Zuordnungen · ${c.artifacts} Artefaktpfade · ${c.groups} Gruppenpfade · ${c.components} Komponentenpfade · ${c.capabilities} Capability-Pfade`;
 }

@@ -10,31 +10,20 @@ test.beforeEach(async ({ context, page }) => {
   await page.evaluate(() => document.fonts.ready);
 });
 
-test('components precede controls and both filters are independent', async ({ page }) => {
+test('offline radar shows only published mappings and no manual controls', async ({ page }) => {
   const details = page.locator('#radar-details');
-  if (await details.evaluate((el) => el.classList.contains('modern-details'))) {
-    await expect(details.locator('h3')).toHaveText([
-      'Component Definitions',
-      'Catalogs',
-      'Groups aus Catalogs',
-      'Components aus Component Definitions',
-      'Capabilities aus Component Definitions',
-    ]);
-    return;
-  }
-  await expect(details.locator('h3')).toHaveText(['Components', 'Controls']);
-  await expect(details.locator('.summary-counts span')).toHaveText([
-    /Vorkommen/,
-    /Components/,
-    /Controls/,
-  ]);
-  await details.getByRole('searchbox').first().fill('does-not-exist-xyz');
-  await expect(details.getByRole('region', { name: 'Components: Treffertabelle' })).toContainText(
-    'Keine Einträge',
+  await expect(details).not.toContainText('Zusatzkatalog');
+  await expect(details.locator('a').first()).toHaveAttribute(
+    'href',
+    /documentation\/taxonomy_mappings\/.*\.taxonomy\.json$/,
   );
-  await expect(
-    details.getByRole('region', { name: 'Controls: Treffertabelle' }).locator('tbody tr').first(),
-  ).not.toContainText('Keine Einträge');
+  await expect(details.locator('h3')).toHaveText([
+    'Component Definitions',
+    'Catalogs',
+    'Groups aus Catalogs',
+    'Components aus Component Definitions',
+    'Capabilities aus Component Definitions',
+  ]);
 });
 
 test('definitions for all four levels appear above the term and support Escape', async ({

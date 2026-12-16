@@ -25,26 +25,20 @@ function renderPath(match: TaxonomyMapping) {
   );
 }
 function MappingTable({
-  modern = false,
   artifact = false,
   title,
   rows,
-  allMappings,
 }: {
-  modern?: boolean;
   artifact?: boolean;
   title: string;
   rows: TaxonomyMapping[];
-  allMappings: TaxonomyMapping[];
 }) {
   const [query, setQuery] = useState('');
-  const [origin, setOrigin] = useState('all');
   const [page, setPage] = useState(1);
   const deferredQuery = useDeferredValue(query.trim().toLocaleLowerCase('de'));
   const filtered = useMemo(
     () =>
       rows.filter((row) => {
-        if (origin !== 'all' && row.source_origin !== origin) return false;
         return (
           !deferredQuery ||
           [
@@ -60,44 +54,26 @@ function MappingTable({
           ].some((value) => (value ?? '').toLocaleLowerCase('de').includes(deferredQuery))
         );
       }),
-    [rows, origin, deferredQuery],
+    [rows, deferredQuery],
   );
   const grouped = useMemo(() => {
     const groups = new Map<string, TaxonomyMapping[]>();
     for (const row of filtered) {
-      const key = modern ? row.identity : row.mapping_key;
+      const key = row.identity;
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key)!.push(row);
     }
     return [...groups.values()];
-  }, [filtered, modern]);
+  }, [filtered]);
   const pageCount = Math.max(1, Math.ceil(grouped.length / PAGE_SIZE));
   const currentPage = Math.min(page, pageCount);
   const visible = grouped.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
-  const otherPaths = useMemo(() => {
-    const paths = new Map<string, Set<string>>();
-    if (modern) return paths;
-    for (const mapping of allMappings) {
-      const set = paths.get(mapping.identity) ?? new Set<string>();
-      set.add(
-        [
-          mapping.taxonomy.level1,
-          mapping.taxonomy.level2,
-          mapping.taxonomy.product_category,
-          mapping.taxonomy.product_group,
-        ].join(' › '),
-      );
-      paths.set(mapping.identity, set);
-    }
-    return paths;
-  }, [allMappings, modern]);
-
   return (
     <section className="detail-section">
       <div className="detail-heading">
         <h3>{title}</h3>
         <span>
-          {filtered.length} von {rows.length} {modern ? 'Zuordnungen' : 'Vorkommen'}
+          {filtered.length} von {rows.length} Zuordnungen
         </span>
       </div>
       <div className="mapping-filters">
@@ -114,23 +90,6 @@ function MappingTable({
             placeholder="ID, Titel, Quelle oder Taxonomie"
           />
         </label>
-        {!modern && (
-          <label>
-            Herkunft{' '}
-            <select
-              className="kern-form-input__select"
-              value={origin}
-              onChange={(event) => {
-                setOrigin(event.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="all">Alle Quellen</option>
-              <option value="public">Öffentliches Repository</option>
-              <option value="manual">Zusatzkatalog</option>
-            </select>
-          </label>
-        )}
       </div>
       <div
         className="table-wrap"
@@ -141,98 +100,51 @@ function MappingTable({
         <table className="kern-table">
           <thead>
             <tr>
-              {modern ? (
-                <>
-                  <th scope="col">Titel und Quelle</th>
-                  <th scope="col">UUID</th>
-                  <th scope="col">{artifact ? 'document-id' : 'Artefakt und document-id'}</th>
-                  <th scope="col">Taxonomiepfade</th>
-                </>
-              ) : (
-                <>
-                  <th scope="col">ID / Titel</th>
-                  <th scope="col">Katalog oder Definition</th>
-                  <th scope="col">Taxonomiepfad</th>
-                  <th scope="col">Identität</th>
-                </>
-              )}
+              <th scope="col">Titel und Quelle</th>
+              <th scope="col">UUID</th>
+              <th scope="col">{artifact ? 'document-id' : 'Artefakt und document-id'}</th>
+              <th scope="col">Taxonomiepfade</th>
             </tr>
           </thead>
           <tbody>
             {visible.length ? (
               visible.map((matches) => {
                 const row = matches[0];
-                if (modern)
-                  return (
-                    <tr key={row.identity}>
-                      <td>
-                        <strong>{row.title}</strong>
-                        {row.id.replace(/^_/, '') !== row.uuid && <div>{row.id}</div>}
-                        {row.source_url && (
-                          <div>
-                            <a href={row.source_url} target="_blank" rel="noopener noreferrer">
-                              Quelldatei öffnen ↗
-                            </a>
-                          </div>
-                        )}
-                      </td>
-                      <td data-label="UUID" className="uuid-cell">
-                        {row.uuid}
-                      </td>
-                      <td data-label={artifact ? 'document-id' : 'Artefakt und document-id'}>
-                        {!artifact && <strong>{row.source_title}</strong>}
-                        {row.document_ids?.map((id, index) => (
-                          <div className="uuid-cell" key={index}>
-                            {id}
-                          </div>
-                        ))}
-                      </td>
-                      <td data-label="Taxonomiepfade">
-                        {matches.slice(0, 3).map(renderPath)}
-                        {matches.length > 3 && (
-                          <details>
-                            <summary>{matches.length - 3} weitere Pfade</summary>
-                            {matches.slice(3).map(renderPath)}
-                          </details>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                const path = pathLabel(row);
-                const multiple = (otherPaths.get(row.identity)?.size ?? 0) > 1;
+
                 return (
-                  <tr key={row.mapping_key}>
+                  <tr key={row.identity}>
                     <td>
-                      <strong>{row.id}</strong>
-                      <br />
-                      {row.title}
-                    </td>
-                    <td>
-                      <strong>{row.source_title}</strong>
-                      <br />
-                      <span className="source-kind">
-                        {row.source_origin === 'manual'
-                          ? 'Zusatzkatalog'
-                          : 'Öffentliches Repository'}
-                      </span>
-                      <br />
-                      {row.source_url ? (
-                        <a href={row.source_url} target="_blank" rel="noopener noreferrer">
-                          Quelldatei öffnen ↗
-                        </a>
-                      ) : (
-                        <span className="source-path">{row.source_path}</span>
+                      <strong>{row.title}</strong>
+                      {row.id.replace(/^_/, '') !== row.uuid && <div>{row.id}</div>}
+                      {artifact && <div>Version {row.source_version}</div>}
+                      {row.source_url && (
+                        <div>
+                          <a href={row.source_url} target="_blank" rel="noopener noreferrer">
+                            Mapping öffnen ↗
+                          </a>
+                        </div>
                       )}
                     </td>
-                    <td>
-                      {path}
-                      {multiple ? (
-                        <div className="multi-path-note">
-                          Dieselbe Identität erscheint auch in anderen Taxonomiepfaden.
-                        </div>
-                      ) : null}
+                    <td data-label="UUID" className="uuid-cell">
+                      {row.uuid}
                     </td>
-                    <td className="uuid-cell">{row.identity}</td>
+                    <td data-label={artifact ? 'document-id' : 'Artefakt und document-id'}>
+                      {!artifact && <strong>{row.source_title}</strong>}
+                      {row.document_ids?.map((id, index) => (
+                        <div className="uuid-cell" key={index}>
+                          {id}
+                        </div>
+                      ))}
+                    </td>
+                    <td data-label="Taxonomiepfade">
+                      {matches.slice(0, 3).map(renderPath)}
+                      {matches.length > 3 && (
+                        <details>
+                          <summary>{matches.length - 3} weitere Pfade</summary>
+                          {matches.slice(3).map(renderPath)}
+                        </details>
+                      )}
+                    </td>
                   </tr>
                 );
               })
@@ -286,88 +198,52 @@ export function MappingDetails({
     () => mappings.filter((mapping) => idSet.has(mapping.mapping_key)),
     [mappings, idSet],
   );
-  if (selected.counts.artifacts !== undefined) {
-    const groups = [
-      [
-        'Component Definitions',
-        rows.filter((r) => r.item_type === 'artifact' && r.source_type === 'component-definition'),
-      ],
-      ['Catalogs', rows.filter((r) => r.item_type === 'artifact' && r.source_type === 'catalog')],
-      ['Groups aus Catalogs', rows.filter((r) => r.item_type === 'group')],
-      ['Components aus Component Definitions', rows.filter((r) => r.item_type === 'component')],
-      ['Capabilities aus Component Definitions', rows.filter((r) => r.item_type === 'capability')],
-    ] as const;
-    return (
-      <section className="details-panel modern-details" id="radar-details">
-        <div className="selected-summary">
-          <div>
-            <div className="eyebrow-small">Auswahl</div>
-            <h2>{selected.label}</h2>
-            <p>
-              Jeder zugeordnete Pfad zählt einmal. Ein Artefakt und seine Inhalte können
-              unterschiedlichen Themen zugeordnet sein.
-            </p>
-          </div>
-          <div className="summary-counts">
-            <strong>{rows.length} Zuordnungen</strong>
-          </div>
-        </div>
-        {['Artefakte', 'Inhalte der Artefakte'].map((heading, index) => (
-          <section key={heading} className="result-group">
-            <h2>{heading}</h2>
-            {groups.slice(index === 0 ? 0 : 2, index === 0 ? 2 : 5).map(([title, items]) =>
-              items.length ? (
-                <MappingTable
-                  key={selected.id + title}
-                  modern
-                  artifact={index === 0}
-                  title={title}
-                  rows={items}
-                  allMappings={items}
-                />
-              ) : (
-                <section className="detail-section" key={title}>
-                  <h3>{title}</h3>
-                  <p>Keine Zuordnung für diese Auswahl.</p>
-                </section>
-              ),
-            )}
-          </section>
-        ))}
-      </section>
-    );
-  }
-  const controls = rows.filter((row) => row.item_type === 'control');
-  const components = rows.filter((row) => row.item_type === 'component');
+
+  const groups = [
+    [
+      'Component Definitions',
+      rows.filter((r) => r.item_type === 'artifact' && r.source_type === 'component-definition'),
+    ],
+    ['Catalogs', rows.filter((r) => r.item_type === 'artifact' && r.source_type === 'catalog')],
+    ['Groups aus Catalogs', rows.filter((r) => r.item_type === 'group')],
+    ['Components aus Component Definitions', rows.filter((r) => r.item_type === 'component')],
+    ['Capabilities aus Component Definitions', rows.filter((r) => r.item_type === 'capability')],
+  ] as const;
   return (
-    <section className="details-panel" id="radar-details">
+    <section className="details-panel modern-details" id="radar-details">
       <div className="selected-summary">
         <div>
           <div className="eyebrow-small">Auswahl</div>
           <h2>{selected.label}</h2>
           <p>
-            Gezählt werden Vorkommen pro Quelldatei. Dieselbe Control-Identität kann kontextabhängig
-            mehreren Themen zugeordnet sein.
+            Jeder zugeordnete Pfad zählt einmal. Ein Artefakt und seine Inhalte können
+            unterschiedlichen Themen zugeordnet sein.
           </p>
         </div>
         <div className="summary-counts">
-          <span>{selected.counts.total} Vorkommen</span>
-          <span>{selected.counts.components} Components</span>
-          <span>{selected.counts.controls} Controls</span>
+          <strong>{rows.length} Zuordnungen</strong>
         </div>
       </div>
-      <MappingTable
-        key={`${selected.id}-components`}
-        title="Components"
-        rows={components}
-        allMappings={mappings}
-      />
-      <MappingTable
-        key={`${selected.id}-controls`}
-        title="Controls"
-        rows={controls}
-        allMappings={mappings}
-      />
+      {['Artefakte', 'Inhalte der Artefakte'].map((heading, index) => (
+        <section key={heading} className="result-group">
+          <h2>{heading}</h2>
+          {groups.slice(index === 0 ? 0 : 2, index === 0 ? 2 : 5).map(([title, items]) =>
+            items.length ? (
+              <MappingTable
+                key={selected.id + title}
+                artifact={index === 0}
+                title={title}
+                rows={items}
+              />
+            ) : (
+              <section className="detail-section" key={title}>
+                <h3>{title}</h3>
+                <p>Keine Zuordnung für diese Auswahl.</p>
+              </section>
+            ),
+          )}
+        </section>
+      ))}
     </section>
   );
 }

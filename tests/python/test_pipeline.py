@@ -10,12 +10,13 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_complete_pipeline_public_boundary(tmp_path):
-    from build_taxonomy_map import TAXONOMY, taxonomy_entries
+    from test_taxonomy_properties import mapping_fixture
 
     project = tmp_path / "project"
     project.mkdir()
     for directory in [
         "scripts",
+        "src/infrastructure/library",
         "schemas",
         "data/configs",
         "data/trend-packs",
@@ -26,13 +27,13 @@ def test_complete_pipeline_public_boundary(tmp_path):
             project / directory,
             ignore=shutil.ignore_patterns("__pycache__", "*.xlsx"),
         )
-    (project / "data/configs/radar-supplements.json").write_text(
-        json.dumps({"schema_version": "1.0.0", "catalogs": []})
-    )
     repo = tmp_path / "library"
     (repo / "control_layer").mkdir(parents=True)
     (repo / "implementation_layer").mkdir()
-    row = taxonomy_entries(TAXONOMY)[0]
+    mapping_fixture(repo)
+    row = json.loads((project / "data/source/taxonomy/stand-der-technik.json").read_text())[
+        "entries"
+    ][0]
     source = {
         "catalog": {
             "uuid": "fixture",
@@ -59,7 +60,6 @@ def test_complete_pipeline_public_boundary(tmp_path):
     public = project / "public/generated"
     assert {p.name for p in public.iterdir()} == {
         "taxonomy-map.json",
-        "supplemental-catalogs.json",
         "ui-manifest.json",
         "trend-pack-2024.json",
         "trend-pack-2025.json",
@@ -67,7 +67,13 @@ def test_complete_pipeline_public_boundary(tmp_path):
         "trend-aggregates-2025.json",
     }
     taxonomy = json.loads((public / "taxonomy-map.json").read_text())
-    assert taxonomy["stats"] == {"mapped_total": 1, "mapped_controls": 1, "mapped_components": 0}
+    assert taxonomy["stats"] == {
+        "mapped_total": 2,
+        "mapped_artifacts": 1,
+        "mapped_groups": 1,
+        "mapped_capabilities": 0,
+        "mapped_components": 0,
+    }
     assert "sources" in json.loads((project / "data/build/taxonomy-map.json").read_text())["stats"]
     for file in public.iterdir():
         assert str(tmp_path) not in file.read_text()

@@ -1,11 +1,6 @@
 import { test, expect, type BrowserContext } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import {
-  catalogFiles,
-  componentFiles,
-  sourcePath as firstPath,
-  mappingPath,
-} from '../libraryFixtures';
+import { catalogFiles, componentFiles, mappingPath } from '../libraryFixtures';
 const baseline = JSON.parse(readFileSync('public/generated/taxonomy-map.json', 'utf8'));
 const sha = (letter: string) => letter.repeat(40);
 function blobs(files: Record<string, unknown>, letter: string) {
@@ -74,25 +69,25 @@ test('loads fresh public contents, keeps them cached and only fetches changes on
   await page.goto('./');
   await expect(page.getByRole('status')).toContainText('Mit öffentlicher Bibliothek abgeglichen');
   await expect(page.locator('#radar-details')).toContainText('First published group');
-  expect(state.raw).toHaveLength(2);
+  expect(state.raw).toHaveLength(1);
   expect(state.raw[0]).toContain(`/${sha('a')}/`);
   await page.reload();
   await expect(page.getByRole('status')).toContainText('Mit öffentlicher Bibliothek abgeglichen');
-  expect(state.raw).toHaveLength(2);
+  expect(state.raw).toHaveLength(1);
   expect(state.api).toBe(3);
   state.revision = sha('d');
   Object.assign(state.files, blobs(componentFiles(), 'e'));
   await page.reload();
   await expect(page.getByRole('status')).toContainText('Quellstand ddddddd');
   await expect(page.locator('#radar-details')).toContainText('Live component');
-  expect(state.raw).toHaveLength(4);
+  expect(state.raw).toHaveLength(2);
   state.revision = sha('f');
   state.files = blobs(catalogFiles('Updated published group'), 'f');
   await page.reload();
   await expect(page.getByRole('status')).toContainText('Quellstand fffffff');
   await expect(page.locator('#radar-details')).toContainText('Updated published group');
   await expect(page.locator('#radar-details')).not.toContainText('Live component');
-  expect(state.raw).toHaveLength(6);
+  expect(state.raw).toHaveLength(3);
 });
 test('network errors retain the latest complete cache with a visible status and successful retry', async ({
   page,
@@ -118,13 +113,13 @@ test('partial downloads and invalid taxonomy never replace a complete snapshot',
   await page.goto('./');
   await expect(page.getByRole('status')).toContainText('Mit öffentlicher Bibliothek abgeglichen');
   state.revision = sha('d');
-  state.files[firstPath].sha = sha('d');
+  state.files[mappingPath].sha = sha('d');
   state.broken = true;
   await page.reload();
   await expect(page.getByRole('status')).toContainText('Aktualisierung nicht möglich');
   await expect(page.locator('#radar-details')).toContainText('First published group');
   state.broken = false;
-  state.files[firstPath].body = catalogFiles('stale')[firstPath];
+  state.files[mappingPath].body = { ...catalogFiles()[mappingPath], mappings: [] };
   await page.getByRole('button', { name: 'Erneut prüfen' }).click();
   await expect(page.getByRole('status')).toContainText('Ungültige Taxonomie');
   await expect(page.locator('#radar-details')).toContainText('First published group');
@@ -264,7 +259,7 @@ test('a damaged browser cache is discarded and rebuilt from the public source', 
   await page.reload();
   await expect(page.getByRole('status')).toContainText('Mit öffentlicher Bibliothek abgeglichen');
   await expect(page.locator('#radar-details')).toContainText('First published group');
-  expect(state.raw).toHaveLength(4);
+  expect(state.raw).toHaveLength(2);
 });
 
 test('separates artifacts and contents, groups paths, searches document IDs and excludes legacy controls', async ({

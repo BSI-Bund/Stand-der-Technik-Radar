@@ -16,14 +16,11 @@ test('Pages serves the complete KERN app and local assets', async ({ page }) => 
   await page.goto('./');
   await expect(page.getByRole('heading', { name: 'Taxonomie erkunden' })).toBeVisible();
   await expect(page.locator('.stat').first()).toContainText(
-    (taxonomy.schema_version === '3.0.0'
-      ? new Set(
-          taxonomy.mappings
-            .filter((m: { item_type: string }) => m.item_type === 'artifact')
-            .map((m: { identity: string }) => m.identity),
-        ).size
-      : taxonomy.stats.mapped_controls
-    ).toLocaleString('de-DE'),
+    new Set(
+      taxonomy.mappings
+        .filter((m: { item_type: string }) => m.item_type === 'artifact')
+        .map((m: { identity: string }) => m.identity),
+    ).size.toLocaleString('de-DE'),
   );
   await expect(page.locator('.sunburst .slice').first()).toBeVisible();
   await expect(page.locator('.kern-btn').first()).toBeVisible();

@@ -58,20 +58,21 @@ describe('OSCAL public radar import', () => {
       mapped_components: 1,
       mapped_artifacts: 3,
       mapped_capabilities: 1,
-      mapped_controls: 0,
     });
     const domains = Object.values(data.views!.domains);
     const leaves = domains.flatMap((d) => d.children!.flatMap((c) => c.children!));
     expect(leaves.reduce((n, l) => n + l.counts.total, 0)).toBe(4);
     expect(domains.reduce((n, d) => n + d.counts.total, 0)).toBe(6);
-    expect(data.mappings[0].source_url).toContain('/blob/' + revision + '/control_layer/');
+    expect(data.mappings[0].source_url).toContain(
+      '/blob/' + revision + '/documentation/taxonomy_mappings/',
+    );
     expect(data.mappings.some((m) => m.title === 'Embedded')).toBe(false);
   });
-  it('rejects stale document ids, hashes, duplicate and invalid targets and wrong depth', async () => {
+  it('rejects missing identifiers, malformed hashes, duplicate and invalid targets and wrong depth', async () => {
     for (const patch of [
-      { 'document-ids': [{ identifier: 'other' }] },
+      { 'document-ids': [{ identifier: '' }] },
       { sha256: 'bad' },
-      { version: 'old' },
+      { version: '' },
       { uuid: 'other' },
     ]) {
       const files = catalogFiles();
@@ -117,7 +118,7 @@ describe('OSCAL public radar import', () => {
     ).toBeNull();
     expect(eligiblePath('control_layer/Archiv/a.json')).toBe(false);
     expect(eligiblePath('control_layer/Beispiel/a.json')).toBe(false);
-    expect(eligiblePath('implementation_layer/AWS Beispiel-Components/a.json')).toBe(true);
+    expect(eligiblePath('implementation_layer/AWS Beispiel-Components/a.json')).toBe(false);
     expect(eligiblePath('control_layer/../secret.json')).toBe(false);
   });
   it('keeps Python-generated stable node IDs and all views for the bundled canonical taxonomy', async () => {
@@ -137,10 +138,10 @@ describe('atomic fresh revision synchronization', () => {
     const calls = mockNetwork(catalogFiles());
     const first = await synchronize();
     expect(first.data.stats.mapped_total).toBe(2);
-    expect(calls).toHaveLength(4);
+    expect(calls).toHaveLength(3);
     expect(calls[2]).toContain(`/${revision}/`);
     const next = await synchronize(first);
-    expect(calls).toHaveLength(5);
+    expect(calls).toHaveLength(4);
     expect(next.data).toBe(first.data);
     expect(fetch).toHaveBeenCalledWith(
       expect.any(String),
@@ -190,7 +191,7 @@ describe('atomic fresh revision synchronization', () => {
     previous.sources.forEach((s) => (s.sha = '0'.repeat(40)));
     mockNetwork({ ...catalogFiles('Updated'), ...componentFiles() }, 'd'.repeat(40));
     const next = await synchronize(previous);
-    expect(next.data.mappings[1].title).toBe('Updated');
+    expect(next.data.mappings.find((m) => m.item_type === 'group')?.title).toBe('Updated');
     expect(next.data.stats.mapped_components).toBe(1);
     expect(next.data.mappings.every((item) => item.source_origin === 'public')).toBe(true);
   });
@@ -208,16 +209,13 @@ it('rebuilds paths when only the sidecar changes and keeps the previous snapshot
   expect(calls[2]).toContain(mappingPath);
   expect(current.data.mappings.map((m) => m.item_type)).toEqual(['group']);
   expect(previous.data).toEqual(JSON.parse(before).data);
-  expect(previous.sources.find((s) => s.path === sourcePath)!.mappings).toHaveLength(2);
+  expect(previous.sources.find((s) => s.path === mappingPath)!.mappings).toHaveLength(2);
 });
 it('matches normalized CRLF and rejects mismatched taxonomy revisions', async () => {
   const files = catalogFiles();
-  const raw = JSON.stringify(files[sourcePath], null, 2);
-
-  files[mappingPath].artifact.sha256 = await digest(raw, 'SHA-256');
-  const catalog = await parseSource(sourcePath, blob, raw.replaceAll('\n', '\r\n'));
-  const sidecar = await parseSource(mappingPath, blob, JSON.stringify(files[mappingPath]));
-  expect((await buildRadar([catalog, sidecar], revision, publishedAt)).stats.mapped_total).toBe(2);
+  const raw = JSON.stringify(files[mappingPath], null, 2);
+  const sidecar = await parseSource(mappingPath, blob, raw.replaceAll('\n', '\r\n'));
+  expect(sidecar.sha256).toBe(await digest(raw, 'SHA-256'));
   files[mappingPath].taxonomy.sha256 = 'f'.repeat(64);
   mockNetwork(files);
   await expect(synchronize()).rejects.toThrow('Taxonomie');
@@ -239,4 +237,28 @@ it('pins the taxonomy and definitions hashes to the bundled vocabulary and CSV e
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
+});
+
+it('imports document-id named mappings even when the public OSCAL revision is older or missing', async () => {
+  const files = catalogFiles();
+  const mapping = files[mappingPath];
+  const path =
+    'documentation/taxonomy_mappings/' +
+    mapping.artifact['document-ids'][0].identifier +
+    '.taxonomy.json';
+  files[sourcePath].catalog.metadata.version = 'old';
+  files[sourcePath].catalog.uuid = 'old';
+  const calls = mockNetwork({ [path]: mapping, [sourcePath]: files[sourcePath] });
+  const result = await synchronize();
+  expect(calls.filter((u) => u.includes('raw.githubusercontent.com'))).toHaveLength(1);
+  expect(result.data.mappings[0]).toMatchObject({
+    source_version: '1',
+    source_uuid: mapping.artifact.uuid,
+    source_path: path,
+  });
+  mockNetwork({ [path]: mapping });
+  expect((await synchronize()).data).toEqual(result.data);
+  mapping.artifact['document-ids'] = [{ identifier: 'wrong' }];
+  mockNetwork({ [path]: mapping });
+  await expect(synchronize()).rejects.toThrow('Taxonomie');
 });
