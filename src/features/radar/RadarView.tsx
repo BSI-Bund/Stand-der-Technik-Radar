@@ -7,8 +7,6 @@ import { watchRadar, refreshRadar, type RadarState } from '../../infrastructure/
 import { radarHash, type Route } from '../../app/routing';
 import type { TaxonomyNode } from '../../domain/types';
 import { Button } from '../../shared/ui/Button';
-import supplementalConfig from '../../../data/configs/radar-supplements.json';
-
 export default function RadarView({ route }: { route: Extract<Route, { tab: 'radar' }> }) {
   const [state, setState] = useState<RadarState>({ status: 'checking' });
   const { data } = state;
@@ -104,13 +102,6 @@ export default function RadarView({ route }: { route: Extract<Route, { tab: 'rad
           Erneut prüfen
         </Button>
       </div>
-      {data.schema_version === '2.0.0' &&
-        supplementalConfig.catalogs.some((catalog) => catalog.enabled) && (
-          <p className="supplement-note">
-            Historischer Stand mit Control-Zuordnungen und lokal ergänztem Kernel. Die zusätzlichen
-            Einträge sind in den Tabellen als „Zusatzkatalog“ gekennzeichnet.
-          </p>
-        )}
       <StatStrip data={data} />
       <div className="radar-workspace">
         <TaxonomyNavigator

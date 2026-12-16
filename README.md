@@ -23,9 +23,9 @@ Ein Control beschreibt eine Anforderung oder Maßnahme, eine Component ein Umset
 
 Die Anleitung führt die nützlichen fachlichen Erläuterungen der bisherigen öffentlichen README fort. Bedienung, Seitennavigation und Hosting wurden auf die neue Anwendung angepasst; die frühere Begrenzung auf 80 Trendtreffer entfällt.
 
-## Übergang zu separaten Zuordnungen
+## Quellen und Rückfallstand
 
-Fehlen die Zuordnungsdateien in der öffentlichen Bibliothek, bleibt der letzte vollständige Stand sichtbar. Ohne passenden Cache zeigt das Radar den mitgelieferten historischen Stand mit Controls und Kernel-Zusatzkatalog. Sobald die Bibliothek gültige Zuordnungen veröffentlicht, wechselt das Radar beim nächsten Abgleich automatisch zur neuen Ansicht. Der historische Zusatzkatalog entfällt dabei.
+Das Radar zeigt die Artefaktfassung aus der jeweiligen [öffentlichen Mapping-Datei](https://github.com/BSI-Bund/Stand-der-Technik-Bibliothek/tree/main/documentation/taxonomy_mappings). Die OSCAL-Datei derselben Dokumentfamilie kann einen anderen Versionsstand haben. „Mapping öffnen“ führt zur ausgewerteten JSON-Datei. Bei einem Abruffehler bleibt der letzte vollständige Stand sichtbar. Auch der mitgelieferte Rückfallstand enthält ausschließlich öffentliche Mapping-Daten.
 
 ## Übernahme in das öffentliche Repository
 

@@ -29,7 +29,7 @@ Eine Veröffentlichung erfolgt nur im Repository **BSI-Bund/Stand-der-Technik-Ra
 3. Diese Kopie in einem Branch des öffentlichen Repositorys übernehmen. Dort die bisherige eigenständige `Stand der Technik-Radar.html` und `.nojekyll` entfernen; `index.html` wird zum Vite-Einstieg. Lizenz und Repository-Einstellungen erhalten.
 4. Unter **Settings → Pages → Build and deployment → Source** auf **GitHub Actions** umstellen. Actions/Pages müssen für das Repository erlaubt sein; eine mögliche Environment-Freigabe bleibt wirksam.
 5. PR prüfen, anschließend nach `main` übernehmen. Der Workflow baut und veröffentlicht das geprüfte Artefakt.
-6. Erfolgreichen Actions-Lauf und echte Pages-URL kontrollieren: Radar, beide Trendjahre, gekennzeichneten Kernel-Zusatzkatalog, breiten Zoom, Reload eines Hash-Links sowie Assets und JSON ohne 404.
+6. Erfolgreichen Actions-Lauf und echte Pages-URL kontrollieren: Radar, beide Trendjahre, öffentliche Mapping-Links, breiten Zoom, Reload eines Hash-Links sowie Assets und JSON ohne 404.
 
 Die lokale Prüfung belegt den Build und die Unterpfadfunktion. Erst ein erfolgreicher Deployment-Lauf und die anschließende Live-Prüfung belegen die Veröffentlichung. Die lokale Migration selbst verändert weder Pages-Einstellungen noch das öffentliche Repository.
 

@@ -67,9 +67,9 @@ def main() -> None:
     extra_args = [arg for path in extras for arg in ("--extra-catalog", str(path))]
 
     # Fail before mutating generated data when a supplied Catalog or taxonomy path is invalid.
-    from build_taxonomy_map import build
+    from build_taxonomy_map import build, publish
 
-    taxonomy_output = build(repo, [])
+    taxonomy_output = build(repo)
 
     for year in years:
         validate_pack(ROOT / "data/trend-packs" / f"trend-pack-{year}.yaml")
@@ -106,12 +106,8 @@ def main() -> None:
         ],
     }
     dump_json(ROOT / "data/build/ui-manifest.json", manifest)
-    dump_json(ROOT / "data/build/taxonomy-map.json", taxonomy_output)
     public = ROOT / "public/generated"
     public.mkdir(parents=True, exist_ok=True)
-    # Apply only the configured radar overlay; trend generation keeps its own explicit inputs.
-    from build_supplements import publish
-
     combined = publish(taxonomy_output)
     dump_json(public / "ui-manifest.json", manifest)
     for year in years:

@@ -27,7 +27,7 @@ Zielrepository: [BSI-Bund/Stand-der-Technik-Radar](https://github.com/BSI-Bund/S
 Den erfolgreichen Workflow einschließlich Deployment abwarten und anschließend [die Pages-URL](https://bsi-bund.github.io/Stand-der-Technik-Radar/) prüfen:
 
 - Neuer KERN-Kopfbereich und korrekter Viewer-Link.
-- Bibliotheksabgleich mit erkennbarem Status; Kernel als Zusatzkatalog verfügbar.
+- Bibliotheksabgleich mit erkennbarem Status; öffentliche Zuordnungen auch im Rückfallstand verfügbar.
 - Radar-Zoom nutzt die verfügbare Breite; Auswahl springt nicht zur Control-Liste.
 - Beide unveränderten Trendjahrgänge, Detailseiten und Reload eines gespeicherten Hash-Links funktionieren.
 - Keine fehlenden Worker-, Schrift-, JSON- oder JavaScript-Dateien.

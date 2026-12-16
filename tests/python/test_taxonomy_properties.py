@@ -1,146 +1,75 @@
+"""Public mapping files are the only source of radar assignments."""
+
 import json
-import sys
+import subprocess
 from pathlib import Path
 
 import pytest
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
-from build_taxonomy_map import TAXONOMY, build, public_view, taxonomy_entries
-
-
-def write(path: Path, data: dict) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data), encoding="utf-8")
+from _common import ROOT
+from build_taxonomy_map import build
 
 
-def props(path: tuple[str, ...]) -> list[dict]:
-    return [{"name": f"Taxonomy-L{i}", "value": value} for i, value in enumerate(path, 1)]
+def mapping_fixture(root: Path) -> Path:
+    raw = subprocess.check_output(
+        [
+            "node",
+            "--input-type=module",
+            "-e",
+            "import {catalogFiles,mappingPath} from './tests/libraryFixtures.ts';console.log(JSON.stringify(catalogFiles()[mappingPath]))",
+        ],
+        cwd=ROOT,
+        encoding="utf-8",
+    )
+    doc = json.loads(raw)
+    folder = root / "documentation/taxonomy_mappings"
+    folder.mkdir(parents=True)
+    file = folder / (doc["artifact"]["document-ids"][0]["identifier"] + ".taxonomy.json")
+    file.write_text(raw, encoding="utf-8")
+    return file
 
 
-def catalog(uuid: str, path: tuple[str, ...] | None, control_id: str = "C-1") -> dict:
-    return {
-        "catalog": {
-            "uuid": uuid,
-            "metadata": {"title": uuid},
-            "controls": [
-                {
-                    "id": control_id,
-                    "title": "Gemeinsames Control",
-                    "props": [
-                        {"name": "alt-identifier", "value": "same-identity"},
-                        *(props(path) if path else []),
-                    ],
-                }
-            ],
-        }
-    }
-
-
-def repo(tmp_path: Path) -> Path:
-    root = tmp_path / "public"
-    (root / "control_layer").mkdir(parents=True)
-    (root / "implementation_layer").mkdir(parents=True)
-    return root
-
-
-def test_same_control_identity_can_have_two_contextual_taxonomy_paths(tmp_path: Path) -> None:
-    root = repo(tmp_path)
-    entries = taxonomy_entries(TAXONOMY)
-    a = tuple(entries[0][f"Taxonomy-L{i}"] for i in range(1, 5))
-    b = tuple(entries[1][f"Taxonomy-L{i}"] for i in range(1, 5))
-    write(root / "control_layer/WLAN/WLAN.json", catalog("wlan", a))
-    write(root / "control_layer/Kernel/sources/Kernel.json", catalog("kernel", b))
-    result = build(root, [])
-    assert result["stats"]["mapped_controls"] == 2
-    assert result["stats"]["unique_items"] == 1
+def test_separate_mapping_without_oscal(tmp_path):
+    mapping_fixture(tmp_path)
+    result = build(tmp_path)
+    assert [row["item_type"] for row in result["mappings"]] == ["artifact", "group"]
+    assert result["stats"]["sources"][0]["mapped"] == 2
     assert result["hierarchy"]["counts"]["total"] == 2
-    assert {m["taxonomy"]["product_group"] for m in result["mappings"]} == {a[-1], b[-1]}
-    assert all(m["identity"] == "same-identity" for m in result["mappings"])
 
 
-def test_manual_copy_replaces_same_catalog_uuid_and_untagged_is_excluded(tmp_path: Path) -> None:
-    root = repo(tmp_path)
-    entry = taxonomy_entries(TAXONOMY)[0]
-    path = tuple(entry[f"Taxonomy-L{i}"] for i in range(1, 5))
-    write(root / "control_layer/Kernel/sources/Kernel.json", catalog("kernel", None))
-    extra = tmp_path / "private" / "kernel-tagged.json"
-    write(extra, catalog("kernel", path))
-    result = build(root, [extra])
-    assert result["stats"]["mapped_controls"] == 1
-    assert result["mappings"][0]["source_origin"] == "manual"
-    assert result["mappings"][0]["source_url"] is None
-    assert str(tmp_path) not in json.dumps(result)
-    assert result["stats"]["skipped_files"][0]["reason"] == "replaced_by_manual_catalog"
+def test_missing_folder_never_imports_controls(tmp_path):
+    (tmp_path / "control_layer").mkdir()
+    (tmp_path / "control_layer/catalog.json").write_text('{"catalog":{"controls":[{}]}}')
+    with pytest.raises(ValueError):
+        build(tmp_path)
 
 
-def test_manual_replaces_same_topic_even_after_catalog_uuid_changes(tmp_path: Path) -> None:
-    root = repo(tmp_path)
-    entry = taxonomy_entries(TAXONOMY)[0]
-    path = tuple(entry[f"Taxonomy-L{i}"] for i in range(1, 5))
-    write(root / "control_layer/WLAN/WLAN.json", catalog("public-version", path))
-    extra = tmp_path / "private" / "WLAN.json"
-    updated = catalog("new-version", path)
-    updated["catalog"]["metadata"]["title"] = "public-version"
-    write(extra, updated)
-    result = build(root, [extra])
-    assert result["stats"]["mapped_controls"] == 1
-    assert result["mappings"][0]["source_origin"] == "manual"
+@pytest.mark.parametrize(
+    "failure", ["control", "duplicate", "unknown_path", "missing_root", "wrong_id"]
+)
+def test_invalid_mapping_stops_publication(tmp_path, failure):
+    file = mapping_fixture(tmp_path)
+    doc = json.loads(file.read_text())
+    rows = doc["mappings"]
+    if failure == "control":
+        rows[1]["type"] = "control"
+    elif failure == "duplicate":
+        rows.append(rows[1])
+    elif failure == "unknown_path":
+        rows[0]["paths"][0]["Taxonomy-L2"] = "Unknown"
+    elif failure == "missing_root":
+        rows.pop(0)
+    else:
+        doc["artifact"]["document-ids"][0]["identifier"] = "other"
+    file.write_text(json.dumps(doc))
+    with pytest.raises(subprocess.CalledProcessError):
+        build(tmp_path)
 
 
-def test_manual_g0_replaces_only_matching_kernel_variant(tmp_path: Path) -> None:
-    root = repo(tmp_path)
-    entry = taxonomy_entries(TAXONOMY)[0]
-    path = tuple(entry[f"Taxonomy-L{i}"] for i in range(1, 5))
-    plain = catalog("plain-uuid", None)
-    plain["catalog"]["metadata"]["title"] = "Kernel"
-    g0 = catalog("g0-uuid", None)
-    g0["catalog"]["metadata"]["title"] = "Kernel"
-    write(root / "control_layer/sources/Kernel-catalog.json", plain)
-    write(root / "control_layer/sources/Kernel-G0-catalog.json", g0)
-    extra = tmp_path / "Kernel-G0-catalog-with-taxonomy.json"
-    tagged = catalog("new-g0-uuid", path)
-    tagged["catalog"]["metadata"]["title"] = "Kernel"
-    write(extra, tagged)
-    result = build(root, [extra])
-    assert result["stats"]["mapped_controls"] == 1
-    assert result["stats"]["controls_extracted"] == 2
-    assert [item["path"] for item in result["stats"]["skipped_files"]] == [
-        "control_layer/sources/Kernel-G0-catalog.json"
-    ]
-
-
-def test_incomplete_and_unknown_paths_fail_instead_of_guessing(tmp_path: Path) -> None:
-    root = repo(tmp_path)
-    write(root / "control_layer/topic/a.json", catalog("broken", ("Govern", "nope", "x", "y")))
-    with pytest.raises(ValueError, match="unknown_taxonomy_path"):
-        build(root, [])
-    write(root / "control_layer/topic/a.json", catalog("broken", ("Govern",)))
-    with pytest.raises(ValueError, match="incomplete_or_duplicate_taxonomy_properties"):
-        build(root, [])
-
-
-def test_missing_taxonomy_is_counted_but_not_mapped(tmp_path: Path) -> None:
-    root = repo(tmp_path)
-    write(root / "control_layer/topic/a.json", catalog("untagged", None))
-    result = build(root, [])
-    assert result["stats"]["controls_without_taxonomy"] == 1
-    assert result["stats"]["mapped_total"] == 0
-
-
-def test_public_view_omits_internal_import_report(tmp_path: Path) -> None:
-    root = repo(tmp_path)
-    entry = taxonomy_entries(TAXONOMY)[0]
-    path = tuple(entry[f"Taxonomy-L{i}"] for i in range(1, 5))
-    write(root / "control_layer/topic/mapped.json", catalog("mapped", path))
-    write(root / "control_layer/topic/untagged.json", catalog("untagged", None))
-
-    internal = build(root, [])
-    public = public_view(internal)
-
-    assert internal["stats"]["controls_without_taxonomy"] == 1
-    assert public["stats"] == {"mapped_total": 1, "mapped_controls": 1, "mapped_components": 0}
-    assert public["mappings"] == internal["mappings"]
-    assert "sources" not in public["stats"]
-    assert "skipped_files" not in public["stats"]
-    assert "controls_extracted" not in public["stats"]
-    assert "without_taxonomy" not in json.dumps(public)
+def test_unmapped_targets_have_no_inherited_paths(tmp_path):
+    file = mapping_fixture(tmp_path)
+    doc = json.loads(file.read_text())
+    doc["mappings"][0].update(status="unmapped", paths=[])
+    file.write_text(json.dumps(doc))
+    result = build(tmp_path)
+    assert result["stats"]["sources"][0]["without_taxonomy"] == 1
+    assert [m["item_type"] for m in result["mappings"]] == ["group"]

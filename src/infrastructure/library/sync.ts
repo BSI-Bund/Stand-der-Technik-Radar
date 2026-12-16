@@ -2,7 +2,7 @@ import { buildRadar, eligiblePath, object, parseSource, REPOSITORY, type Source 
 import type { TaxonomyMapData } from '../../domain/types';
 
 export type Snapshot = {
-  version: 2;
+  version: 3;
   revision: string;
   checkedAt: string;
   data: TaxonomyMapData;
@@ -72,16 +72,7 @@ export async function synchronize(previous?: Snapshot): Promise<Snapshot> {
     entries.reduce((total, entry) => total + entry.size, 0) > 200 * 1024 * 1024
   )
     throw new Error('Die Bibliothek überschreitet die unterstützte Browser-Datenmenge.');
-  // Missing layer directories signal a repository/layout problem, not an empty library.
-  for (const layer of ['control_layer', 'implementation_layer'])
-    if (
-      !tree.tree.some((value) => {
-        const entry = object(value);
-        return entry.type === 'tree' && entry.path === layer;
-      })
-    )
-      throw new Error('Die erwarteten Bibliotheksordner fehlen.');
-  if (!entries.some((e) => e.path.startsWith('documentation/taxonomy_mappings/')))
+  if (!entries.length)
     throw new Error(
       'In der öffentlichen Bibliothek sind noch keine Taxonomie-Zuordnungen veröffentlicht.',
     );
@@ -98,7 +89,7 @@ export async function synchronize(previous?: Snapshot): Promise<Snapshot> {
         const entry = entries[index];
         const cached = old.get(entry.path);
         if (cached?.sha === entry.sha) {
-          sources[index] = { ...cached };
+          sources[index] = cached;
           continue;
         }
         try {
@@ -119,5 +110,5 @@ export async function synchronize(previous?: Snapshot): Promise<Snapshot> {
     }),
   );
   const data = await buildRadar(sources, revision, publishedAt);
-  return { version: 2, revision, checkedAt, data, sources };
+  return { version: 3, revision, checkedAt, data, sources };
 }

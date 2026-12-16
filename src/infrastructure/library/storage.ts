@@ -29,7 +29,7 @@ export async function readSnapshot(): Promise<Snapshot | undefined> {
       request.onerror = () => reject(request.error);
     });
     if (
-      value?.version === 2 &&
+      value?.version === 3 &&
       /^[a-f0-9]{40}$/.test(value.revision) &&
       value.data?.schema_version === '3.0.0' &&
       Array.isArray(value.data.mappings) &&
@@ -40,7 +40,7 @@ export async function readSnapshot(): Promise<Snapshot | undefined> {
       Number.isFinite(value.data.stats?.mapped_total) &&
       Number.isFinite(Date.parse(value.checkedAt)) &&
       Array.isArray(value.sources) &&
-      value.sources.some((source) => source.sidecar) &&
+      value.sources.some((source) => source.artifactKey) &&
       value.sources.every(
         (source) =>
           typeof source.path === 'string' &&

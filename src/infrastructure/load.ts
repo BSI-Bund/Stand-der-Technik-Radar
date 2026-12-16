@@ -38,8 +38,14 @@ export function loadTaxonomyMap() {
   return load<TaxonomyMapData>(
     'generated/taxonomy-map.json',
     (data) =>
-      ['2.0.0', '3.0.0'].includes(data.schema_version) &&
+      data.schema_version === '3.0.0' &&
       Array.isArray(data.mappings) &&
+      data.mappings.every(
+        (m) =>
+          m.source_origin === 'public' &&
+          m.source_path.startsWith('documentation/taxonomy_mappings/') &&
+          m.source_version,
+      ) &&
       Boolean(data.hierarchy && data.stats),
   );
 }

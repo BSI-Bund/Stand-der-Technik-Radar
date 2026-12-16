@@ -10,7 +10,7 @@ for (const folder of folders)
     recursive: true,
     filter: (source) => !source.includes('__pycache__'),
   });
-for (const folder of ['configs', 'trend-packs', 'supplements', 'snapshots'])
+for (const folder of ['configs', 'trend-packs'])
   await cp(`data/${folder}`, path.join(output, 'data', folder), { recursive: true });
 await mkdir(path.join(output, 'data/source/taxonomy'), { recursive: true });
 await cp(

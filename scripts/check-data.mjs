@@ -5,7 +5,7 @@ const read = async (name) => JSON.parse(await readFile(`${root}/${name}`, 'utf8'
 const manifest = await read('ui-manifest.json');
 assert.equal(manifest.schema_version, '1.0.0');
 assert.ok(manifest.available_years.length > 0);
-const expected = new Set(['taxonomy-map.json', 'ui-manifest.json', 'supplemental-catalogs.json']);
+const expected = new Set(['taxonomy-map.json', 'ui-manifest.json']);
 const years = new Set();
 for (const entry of manifest.available_years) {
   assert.ok(Number.isInteger(entry.year) && !years.has(entry.year));
@@ -45,8 +45,7 @@ assert.deepEqual(
   'Nur freigegebene UI-Dateien dürfen veröffentlicht werden.',
 );
 const taxonomy = await read('taxonomy-map.json');
-const modern = taxonomy.schema_version === '3.0.0';
-if (!modern) assert.equal(taxonomy.schema_version, '2.0.0');
+assert.equal(taxonomy.schema_version, '3.0.0');
 assert.deepEqual(
   Object.keys(taxonomy).sort(),
   ['schema_version', 'generated_at', 'stats', 'hierarchy', 'views', 'mappings'].sort(),
@@ -55,36 +54,42 @@ assert.deepEqual(
   Object.keys(taxonomy.stats).sort(),
   [
     'mapped_total',
-    'mapped_controls',
+
     'mapped_components',
-    ...(modern ? ['mapped_groups', 'mapped_artifacts', 'mapped_capabilities'] : []),
+    'mapped_groups',
+    'mapped_artifacts',
+    'mapped_capabilities',
   ].sort(),
 );
 assert.equal(taxonomy.stats.mapped_total, taxonomy.mappings.length);
 assert.equal(
-  taxonomy.stats.mapped_controls,
-  taxonomy.mappings.filter((m) => m.item_type === 'control').length,
-);
-assert.equal(
   taxonomy.stats.mapped_components,
   taxonomy.mappings.filter((m) => m.item_type === 'component').length,
 );
-if (modern) {
-  for (const type of ['artifact', 'group', 'capability'])
-    assert.equal(
-      taxonomy.stats['mapped_' + (type === 'capability' ? 'capabilities' : type + 's')],
-      taxonomy.mappings.filter((m) => m.item_type === type).length,
-    );
-  for (const m of taxonomy.mappings) {
-    assert.ok(m.document_ids.length && m.uuid && m.source_origin === 'public');
-    assert.ok(
-      (m.source_type === 'catalog'
-        ? ['artifact', 'group']
-        : ['artifact', 'component', 'capability']
-      ).includes(m.item_type),
-    );
-    assert.equal(Boolean(m.taxonomy.product_group), m.source_type === 'component-definition');
-  }
+
+for (const type of ['artifact', 'group', 'capability'])
+  assert.equal(
+    taxonomy.stats['mapped_' + (type === 'capability' ? 'capabilities' : type + 's')],
+    taxonomy.mappings.filter((m) => m.item_type === type).length,
+  );
+for (const m of taxonomy.mappings) {
+  assert.ok(['catalog', 'component-definition'].includes(m.source_type));
+  assert.ok(
+    m.source_version &&
+      m.source_path.startsWith('documentation/taxonomy_mappings/') &&
+      m.source_path.endsWith('.taxonomy.json'),
+  );
+  assert.ok(
+    m.source_url?.endsWith('/' + m.source_path.split('/').map(encodeURIComponent).join('/')),
+  );
+  assert.ok(m.document_ids.length && m.uuid && m.source_origin === 'public');
+  assert.ok(
+    (m.source_type === 'catalog'
+      ? ['artifact', 'group']
+      : ['artifact', 'component', 'capability']
+    ).includes(m.item_type),
+  );
+  assert.equal(Boolean(m.taxonomy.product_group), m.source_type === 'component-definition');
 }
 const ids = new Set(taxonomy.mappings.map((m) => m.mapping_key));
 assert.equal(ids.size, taxonomy.mappings.length);
@@ -96,8 +101,8 @@ function walk(node) {
   );
   assert.equal(
     node.counts.total,
-    node.counts.controls +
-      node.counts.components +
+
+    node.counts.components +
       (node.counts.groups ?? 0) +
       (node.counts.artifacts ?? 0) +
       (node.counts.capabilities ?? 0),
@@ -128,48 +133,3 @@ for (const name of expected) {
 console.log(
   `Öffentliche Daten geprüft: ${taxonomy.mappings.length} Radar-Vorkommen, ${years.size} Trendjahre.`,
 );
-
-const supplements = await read('supplemental-catalogs.json');
-assert.equal(supplements.schema_version, '1.0.0');
-const config = JSON.parse(await readFile('data/configs/radar-supplements.json', 'utf8'));
-const configured = [];
-for (const entry of config.catalogs.filter((entry) => !modern && entry.enabled)) {
-  assert.match(entry.file, /^[a-z0-9-]+\.json$/);
-  const projection = JSON.parse(await readFile(`data/supplements/${entry.file}`, 'utf8'));
-  assert.equal(projection.id, entry.id);
-  configured.push({ ...projection, replaces: entry.replaces });
-}
-assert.deepEqual(
-  supplements.catalogs,
-  configured,
-  'Zusatzkataloge neu erzeugen: python scripts/build_supplements.py',
-);
-const replaced = new Set(configured.flatMap((catalog) => catalog.replaces));
-const base = JSON.parse(await readFile('data/snapshots/public-radar.json', 'utf8'));
-const expectedMappings = [
-  ...base.mappings.filter((mapping) => !replaced.has(mapping.source_path)),
-  ...configured.flatMap((catalog) => catalog.mappings),
-];
-assert.deepEqual(
-  taxonomy.mappings,
-  expectedMappings,
-  'Radar-Rückfallstand passt nicht zur Zusatzkatalog-Konfiguration.',
-);
-const canonical = JSON.parse(await readFile('data/source/taxonomy/stand-der-technik.json', 'utf8'));
-const paths = new Set(
-  canonical.entries.map((row) =>
-    [1, 2, 3, 4].map((level) => row[`Taxonomy-L${level}`]).join('\x1f'),
-  ),
-);
-for (const catalog of configured) {
-  assert.match(catalog.source_sha256, /^[a-f0-9]{64}$/);
-  for (const mapping of catalog.mappings) {
-    assert.equal(mapping.source_origin, 'manual');
-    assert.equal(mapping.source_url, null);
-    assert.equal(mapping.source_path, catalog.source_path);
-    const tax = mapping.taxonomy;
-    assert.ok(
-      paths.has([tax.level1, tax.level2, tax.product_category, tax.product_group].join('\x1f')),
-    );
-  }
-}
