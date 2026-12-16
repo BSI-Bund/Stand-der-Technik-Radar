@@ -371,3 +371,83 @@ test('waits for publication and switches automatically to L3 and L4 without inhe
   await expect(details).not.toContainText('Live Catalog');
   await expect(details).toContainText('Live capability');
 });
+
+test('catalog-only Respond and domain charts stop at product categories', async ({
+  page,
+  context,
+}) => {
+  await library(context);
+  await page.goto('./');
+  await expect(page.getByRole('status')).toContainText('Mit öffentlicher Bibliothek abgeglichen');
+  const chart = page.locator('.sunburst');
+  const legend = page.locator('.ring-legend');
+  await chart
+    .locator('.slice')
+    .filter({ has: page.locator('path > title', { hasText: /^Respond$/ }) })
+    .press('Enter');
+  await expect(chart.locator('.core-title')).toHaveText('Respond');
+  await expect(chart).toHaveAccessibleName('Taxonomie-Kreisdiagramm mit zwei Ringen');
+  await expect(legend.locator('strong')).toHaveText([
+    'NIST-Funktion',
+    'Technologiedomänen',
+    'Produktkategorien',
+  ]);
+  await expect(chart.locator('[data-level="4"]')).toHaveCount(0);
+  await expect(chart.locator('.slice')).toHaveCount(11);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await expect
+    .poll(() =>
+      chart.evaluate((svg) => {
+        const frame = svg.getBoundingClientRect();
+        return [...svg.querySelectorAll('.slice path')].every((path) => {
+          const box = path.getBoundingClientRect();
+          return box.left >= frame.left - 1 && box.right <= frame.right + 1;
+        });
+      }),
+    )
+    .toBe(true);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.getByRole('button', { name: 'Zur Übersicht', exact: true }).click();
+  await chart
+    .locator('.slice')
+    .filter({ has: page.locator('path > title', { hasText: /^Incident & Crisis Management$/ }) })
+    .first()
+    .press('Enter');
+  await expect(chart).toHaveAccessibleName('Taxonomie-Kreisdiagramm mit einem Ring');
+  await expect(legend.locator('strong')).toHaveText(['Technologiedomäne', 'Produktkategorien']);
+  await expect(chart.locator('[data-level="4"]')).toHaveCount(0);
+  await chart.locator('.slice').first().dispatchEvent('mousemove', { clientX: 150, clientY: 100 });
+  await expect(page.locator('.map-panel .tooltip')).toContainText('Level 3');
+});
+
+test('the L4 ring follows new and removed mappings without reloading the view', async ({
+  page,
+  context,
+}) => {
+  const state = await library(context);
+  await page.goto('./');
+  await expect(page.getByRole('status')).toContainText('Mit öffentlicher Bibliothek abgeglichen');
+  const chart = page.locator('.sunburst');
+  const groups = chart.locator('.slice[data-level="4"]');
+  await chart
+    .locator('.slice')
+    .filter({ has: page.locator('path > title', { hasText: /^Govern$/ }) })
+    .press('Enter');
+  await expect(chart.locator('.core-title')).toHaveText('Govern');
+  await expect(groups).toHaveCount(0);
+  state.revision = sha('d');
+  Object.assign(state.files, blobs(componentFiles(), 'e'));
+  const refresh = page.getByRole('button', { name: 'Erneut prüfen' });
+  await refresh.click();
+  await expect(chart).toHaveAccessibleName('Taxonomie-Kreisdiagramm mit drei Ringen');
+  await expect(page.locator('.ring-legend')).toContainText('Produktgruppen');
+  await expect(groups.locator('path > title')).toHaveText(['GRC Platform', 'ISMS Tool']);
+  await groups.first().dispatchEvent('mousemove', { clientX: 150, clientY: 100 });
+  await expect(page.locator('.map-panel .tooltip')).toContainText('Level 4');
+  state.revision = sha('f');
+  state.files = blobs(catalogFiles(), 'c');
+  await refresh.click();
+  await expect(chart).toHaveAccessibleName('Taxonomie-Kreisdiagramm mit zwei Ringen');
+  await expect(groups).toHaveCount(0);
+  await expect(page.locator('.ring-legend')).not.toContainText('Produktgruppen');
+});
